@@ -1,0 +1,58 @@
+<section id="skills">
+  <h2>Skills</h2>
+
+  {% if profile.skills %}
+  <table>
+    <thead>
+      <tr><th>Skill</th><th>Category</th><th>Level</th><th>Years</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for skill in profile.skills %}
+      <tr>
+        <td>{{ skill.name }}</td>
+        <td class="muted">{{ skill.category }}</td>
+        <td>{{ skill.level.label }}</td>
+        <td>{{ skill.years | round(1) }}</td>
+        <td>
+          <button class="link" type="button"
+                  hx-delete="{{ url_for('skill_remove', profile_id=profile.id, skill_id=skill.skill_id) }}"
+                  hx-target="#skills" hx-swap="outerHTML">Remove</button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No skills yet. Add what you already know.</p>
+  {% endif %}
+
+  <form class="inline" hx-post="{{ url_for('skill_set', profile_id=profile.id) }}"
+        hx-target="#skills" hx-swap="outerHTML">
+    <label>
+      Skill
+      <select name="skill_id" required>
+        {% for category, members in categories %}
+        <optgroup label="{{ category.name }}">
+          <option value="{{ category.id }}">{{ category.name }}</option>
+          {% for member in members %}
+          <option value="{{ member.id }}">{{ member.name }}</option>
+          {% endfor %}
+        </optgroup>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      Level
+      <select name="level" required>
+        {% for level in levels %}
+        <option value="{{ level.value }}">{{ level.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      Years
+      <input name="years" type="number" min="0" max="60" step="0.5" value="1" required>
+    </label>
+    <button type="submit">Add or update</button>
+  </form>
+</section>

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}{{ profile.name }} | skillpath{% endblock %}
+
+{% block content %}
+<h1>{{ profile.name }}</h1>
+
+<h2>Profile and goal</h2>
+<form class="grid" method="post" action="{{ url_for('profile_update', profile_id=profile.id) }}">
+  {% include "_profile_fields.html" %}
+  <button type="submit">Save</button>
+</form>
+
+{% include "_skills.html" %}
+{% endblock %}

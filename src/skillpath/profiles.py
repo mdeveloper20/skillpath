@@ -1,0 +1,78 @@
+from collections.abc import Sequence
+
+from sqlmodel import Session, col, select
+
+from skillpath.models import (
+    Profile,
+    ProfileCreate,
+    ProfileRead,
+    ProfileSkill,
+    ProfileSkillRead,
+    ProfileUpdate,
+    SkillEntry,
+)
+from skillpath.skills import Skill, SkillGraph
+
+
+def list_profiles(session: Session) -> Sequence[Profile]:
+    return session.exec(select(Profile).order_by(col(Profile.name))).all()
+
+
+def create_profile(session: Session, data: ProfileCreate) -> Profile:
+    profile = Profile.model_validate(data)
+    session.add(profile)
+    session.commit()
+    session.refresh(profile)
+    return profile
+
+
+def update_profile(session: Session, profile: Profile, data: ProfileUpdate) -> Profile:
+    profile.sqlmodel_update(data.model_dump(exclude_unset=True))
+    session.add(profile)
+    session.commit()
+    session.refresh(profile)
+    return profile
+
+
+def delete_profile(session: Session, profile: Profile) -> None:
+    session.delete(profile)
+    session.commit()
+
+
+def set_skill(session: Session, profile: Profile, skill: Skill, entry: SkillEntry) -> None:
+    """Add the skill to the profile, or update its level and years if already there."""
+    row = session.get(ProfileSkill, (profile.id, skill.id))
+    if row is None:
+        row = ProfileSkill(profile=profile, skill_id=skill.id, level=entry.level, years=entry.years)
+    else:
+        row.level, row.years = entry.level, entry.years
+    session.add(row)
+    session.commit()
+    session.refresh(profile)
+
+
+def remove_skill(session: Session, profile: Profile, skill_id: int) -> bool:
+    row = session.get(ProfileSkill, (profile.id, skill_id))
+    if row is None:
+        return False
+    session.delete(row)
+    session.commit()
+    session.refresh(profile)
+    return True
+
+
+def read_profile(profile: Profile, graph: SkillGraph) -> ProfileRead:
+    skills = [
+        ProfileSkillRead(
+            skill_id=row.skill_id,
+            name=graph[row.skill_id].name,
+            category=graph.category(row.skill_id).name,
+            level=row.level,
+            years=row.years,
+        )
+        for row in profile.skills
+        # Skip entries whose skill was dropped from the graph file.
+        if row.skill_id in graph
+    ]
+    skills.sort(key=lambda skill: (skill.category.casefold(), skill.name.casefold()))
+    return ProfileRead.model_validate(profile, update={"skills": skills})

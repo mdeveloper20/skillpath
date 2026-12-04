@@ -35,45 +35,37 @@ The first command should list the commits for that decision. The second should s
 
 | | |
 |---|---|
-| Stack you built in | |
-| Interface (API, CLI, UI, other) | |
-| Coding agent(s) and model(s) | |
-| LLM used in the agent feature | |
-| Extensions built, if any | |
+| Stack you built in | Python 3.14 (FastAPI, SQLModel, SQLite) |
+| Interface (API, CLI, UI, other) | JSON API plus a thin server-rendered UI |
+| Coding agent(s) and model(s) | Claude Code with Claude Fable 5.2 |
+| LLM used in the agent feature | OpenAI API |
+| Extensions built, if any | None yet |
 
 ## Decisions
 
-Copy the block below once per decision.
-
-### D1. Title of the decision
-
-- **When:** day 1, 2, 3, 4 or 5
-- **Area:** for example architecture, data, testing, tooling, interface, agent setup
-- **Context:** what problem or question you faced
-- **Options considered:** the alternatives you weighed, at least two
-- **Choice:** what you went with
-- **Why:** the reasons, including trade-offs you accepted
-- **Agent's role:** what you asked your coding agent to do here, and where you steered, corrected or overruled it
-- **Commits:** short hashes of the commits tagged `Decision: D1`, filled in as you go
-- **Looking back:** would you decide the same way? What would you change with more time?
-
----
-
-### Example
-
-*Delete this example before you submit.*
-
-### D1. Use one shared formatter config instead of editor defaults
+### D1. FastAPI service with a thin server-rendered UI
 
 - **When:** day 1
-- **Area:** tooling
-- **Context:** files written by the agent and by me were formatted differently, which made diffs noisy.
-- **Options considered:** rely on editor defaults; add a formatter with a config file in the repo.
-- **Choice:** a formatter with a config file, run before every commit.
-- **Why:** clean diffs make the agent's changes easier to review. Trade-off: one extra setup step.
-- **Agent's role:** I asked the agent to add the config and reformat the repo, then checked that only whitespace changed.
-- **Commits:** `a1b2c3d`, `e4f5a6b`
-- **Looking back:** same choice. I'd set it up before the first commit next time.
+- **Area:** interface
+- **Context:** any interface is accepted, but all five capabilities must run on screen in a 3-minute video, and the code is scored on how idiomatic it is in Python.
+- **Options considered:** a CLI; a JSON API only; a JSON API with a separate JavaScript front end; a FastAPI service with server-rendered pages.
+- **Choice:** FastAPI with a JSON API under `/api`, plus Jinja pages with htmx on top of the same logic.
+- **Why:** pages show better on video than a terminal, and FastAPI with Pydantic models is a clear Python idiom to be judged on. Server-rendered pages keep the whole repo in Python. Trade-off: slower to build than a CLI, and two routers to keep in step.
+- **Agent's role:** I asked the agent to recommend an interface. It proposed this over a CLI and I agreed. It wrote the scaffold, and I reviewed the diff before the commit.
+- **Commits:** pending
+- **Looking back:** to be filled in at the end.
+
+### D2. SQLite through SQLModel, with the skill graph kept in memory
+
+- **When:** day 1
+- **Area:** data
+- **Context:** profiles, skills, levels and goals must be stored, and the entry must run locally from the README with no extra services.
+- **Options considered:** JSON files on disk; SQLAlchemy models with separate Pydantic schemas; SQLModel on SQLite; PostgreSQL.
+- **Choice:** SQLModel on a local SQLite file. The skill graph stays in `skills.json` and is loaded read-only at startup instead of being copied into tables.
+- **Why:** SQLite needs no setup for a judge running it. SQLModel lets one class define the table and its validation, which is the documented FastAPI pattern. Keeping the graph in the file leaves one source of truth. Trade-off: no migrations, and a profile's skill ids are not foreign keys.
+- **Agent's role:** the agent proposed this in its plan and I approved it. Its first version failed the strict type check on the skill upsert, and it fixed that before showing me the result.
+- **Commits:** pending
+- **Looking back:** to be filled in at the end.
 
 ## Anything else
 

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Profiles</h1>
+
+{% if profiles %}
+<ul class="cards">
+  {% for profile in profiles %}
+  <li>
+    <a href="{{ url_for('profile_page', profile_id=profile.id) }}">{{ profile.name }}</a>
+    <span class="muted">{{ profile.goal_kind.value | capitalize }}: {{ profile.goal_title }}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="muted">No profiles yet. Create the first one below.</p>
+{% endif %}
+
+<h2>New profile</h2>
+<form class="grid" method="post" action="{{ url_for('profile_create') }}">
+  {% include "_profile_fields.html" %}
+  <button type="submit">Create profile</button>
+</form>
+{% endblock %}
