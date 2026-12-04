@@ -105,3 +105,40 @@ th, td {
   text-align: left;
 }
 th { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+.section-head h2 { margin: 0; }
+
+button.secondary {
+  background: none;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+}
+
+.badge {
+  padding: 0.1rem 0.5rem;
+  border-radius: 1rem;
+  font-size: 0.8rem;
+}
+.badge.met { background: #e3f4e8; color: #17663a; }
+.badge.below { background: #fdf0d5; color: #7a4f00; }
+.badge.missing { background: #fbe4e4; color: #96211f; }
+
+.steps { padding-left: 1.5rem; }
+.steps li {
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.step-main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: baseline;
+}
+.step-main .hours { margin-left: auto; font-variant-numeric: tabular-nums; }

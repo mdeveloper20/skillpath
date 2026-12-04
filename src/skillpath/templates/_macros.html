@@ -1,0 +1,18 @@
+{% macro skill_options(categories) %}
+{% for category, members in categories %}
+<optgroup label="{{ category.name }}">
+  <option value="{{ category.id }}">{{ category.name }}</option>
+  {% for member in members %}
+  <option value="{{ member.id }}">{{ member.name }}</option>
+  {% endfor %}
+</optgroup>
+{% endfor %}
+{% endmacro %}
+
+{% macro level_options(levels, selected=none) %}
+{% for level in levels %}
+<option value="{{ level.value }}" {% if level == selected %}selected{% endif %}>{{ level.label }}</option>
+{% endfor %}
+{% endmacro %}
+
+{% macro level_name(level) %}{{ level.label if level else "Not started" }}{% endmacro %}

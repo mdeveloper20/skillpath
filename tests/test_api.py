@@ -95,3 +95,46 @@ def test_deleting_a_profile_removes_its_skills(client: TestClient, profile: dict
     assert client.delete(f"/api/profiles/{profile['id']}").status_code == 204
     assert client.get(f"/api/profiles/{profile['id']}").status_code == 404
     assert client.get("/api/profiles").json() == []
+
+
+def test_text_fields_are_trimmed(client: TestClient) -> None:
+    response = client.post(
+        "/api/profiles", json={"name": "  Ada  ", "goal_kind": "stack", "goal_title": " Python "}
+    )
+
+    assert (response.json()["name"], response.json()["goal_title"]) == ("Ada", "Python")
+
+
+def test_blank_name_is_rejected(client: TestClient) -> None:
+    response = client.post(
+        "/api/profiles", json={"name": "   ", "goal_kind": "stack", "goal_title": "Python"}
+    )
+
+    assert response.status_code == 422
+
+
+def test_null_in_a_patch_changes_nothing(client: TestClient, profile: dict[str, Any]) -> None:
+    response = client.patch(
+        f"/api/profiles/{profile['id']}", json={"name": None, "goal_kind": None}
+    )
+
+    assert response.status_code == 200
+    assert (response.json()["name"], response.json()["goal_kind"]) == ("Ada", "stack")
+
+
+def test_profile_id_beyond_the_database_range_is_rejected(client: TestClient) -> None:
+    assert client.get(f"/api/profiles/{10**30}").status_code == 422
+    assert client.get("/api/profiles/0").status_code == 422
+
+
+def test_non_finite_numbers_are_rejected_cleanly(
+    client: TestClient, profile: dict[str, Any]
+) -> None:
+    response = client.put(
+        f"/api/profiles/{profile['id']}/skills/{PYTHON}",
+        content='{"level": 1, "years": NaN}',
+        headers={"content-type": "application/json"},
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "years"]

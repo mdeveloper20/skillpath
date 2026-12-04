@@ -8,6 +8,11 @@
          value="{{ profile.years_experience if profile else 0 }}" required>
 </label>
 <label>
+  Hours per week for learning
+  <input name="weekly_hours" type="number" min="1" max="80" step="0.5"
+         value="{{ profile.weekly_hours if profile else 5 }}" required>
+</label>
+<label>
   Goal type
   <select name="goal_kind" required>
     {% for kind in goal_kinds %}
@@ -17,7 +22,7 @@
     {% endfor %}
   </select>
 </label>
-<label>
+<label class="wide">
   Goal
   <input name="goal_title" value="{{ profile.goal_title if profile else '' }}" maxlength="120"
          placeholder="Backend developer, a data pipeline, Python..." required>

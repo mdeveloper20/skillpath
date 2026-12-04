@@ -14,8 +14,11 @@ idiomatic Python matters more here than clever code.
 ## Layout
 
 - `src/skillpath/models.py`: tables and request/response models.
+- `src/skillpath/db.py`: SQLite engine setup.
 - `src/skillpath/skills.py`: read-only skill graph loaded from `skills.json`.
-- `src/skillpath/profiles.py` and similar modules: the logic. Routers stay thin.
+- `src/skillpath/curriculum.py`: prerequisites, similar skills, effort weights, aliases
+  and role templates, loaded from `data/curriculum.json`.
+- `src/skillpath/profiles.py`, `goals.py`, `paths.py`: the logic. Routers stay thin.
 - `src/skillpath/api.py`: JSON API under `/api`.
 - `src/skillpath/web.py`: HTML pages and htmx partials.
 - `tests/`: pytest, run against a temporary SQLite file.
@@ -38,7 +41,8 @@ All four checks must pass before a change is shown for review.
 - Validation lives in the Pydantic and SQLModel models, not in handlers.
 - The API and the pages share the same logic functions. Do not duplicate rules in routers.
 - `skills.json` is the source of truth for skills. `parent_id` is a category link, not a
-  prerequisite.
+  prerequisite. Learning order lives in `data/curriculum.json`.
+- The learning path is computed from current data on every request. Do not store it.
 - Short comments only, and only when the code cannot say it.
 
 ## Rules

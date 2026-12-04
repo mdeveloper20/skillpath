@@ -2,6 +2,8 @@ from collections.abc import Sequence
 
 from sqlmodel import Session, col, select
 
+from skillpath import goals
+from skillpath.curriculum import Curriculum
 from skillpath.models import (
     Profile,
     ProfileCreate,
@@ -18,19 +20,24 @@ def list_profiles(session: Session) -> Sequence[Profile]:
     return session.exec(select(Profile).order_by(col(Profile.name))).all()
 
 
-def create_profile(session: Session, data: ProfileCreate) -> Profile:
+def create_profile(session: Session, data: ProfileCreate, curriculum: Curriculum) -> Profile:
     profile = Profile.model_validate(data)
     session.add(profile)
     session.commit()
-    session.refresh(profile)
+    goals.refresh_suggestions(session, profile, curriculum)
     return profile
 
 
-def update_profile(session: Session, profile: Profile, data: ProfileUpdate) -> Profile:
-    profile.sqlmodel_update(data.model_dump(exclude_unset=True))
+def update_profile(
+    session: Session, profile: Profile, data: ProfileUpdate, curriculum: Curriculum
+) -> Profile:
+    goal_before = (profile.goal_kind, profile.goal_title, profile.goal_details)
+    profile.sqlmodel_update(data.model_dump(exclude_unset=True, exclude_none=True))
     session.add(profile)
     session.commit()
     session.refresh(profile)
+    if (profile.goal_kind, profile.goal_title, profile.goal_details) != goal_before:
+        goals.refresh_suggestions(session, profile, curriculum)
     return profile
 
 

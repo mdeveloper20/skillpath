@@ -40,3 +40,9 @@ def test_bundled_graph_loads() -> None:
 
     assert len(graph) == 100
     assert "Python" in {skill.name for skill in graph.categories()}
+
+
+def test_named_ignores_case_and_rejects_unknown_names(graph: SkillGraph) -> None:
+    assert graph.named("react.js").id == 2
+    with pytest.raises(ValueError, match="unknown skill name"):
+        graph.named("Elm")

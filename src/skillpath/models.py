@@ -1,7 +1,18 @@
 from datetime import UTC, datetime
 from enum import IntEnum, StrEnum
+from typing import Annotated
 
+from pydantic import AfterValidator, FiniteFloat, StringConstraints
 from sqlmodel import Field, Relationship, SQLModel
+
+
+def _unix_newlines(text: str) -> str:
+    return text.replace("\r\n", "\n")
+
+
+Trimmed = Annotated[str, StringConstraints(strip_whitespace=True)]
+# Browsers submit textareas with CRLF line ends.
+Multiline = Annotated[Trimmed, AfterValidator(_unix_newlines)]
 
 
 class GoalKind(StrEnum):
@@ -22,11 +33,12 @@ class Level(IntEnum):
 
 
 class ProfileBase(SQLModel):
-    name: str = Field(min_length=1, max_length=80)
-    years_experience: float = Field(default=0, ge=0, le=60)
+    name: Trimmed = Field(min_length=1, max_length=80)
+    years_experience: FiniteFloat = Field(default=0, ge=0, le=60)
     goal_kind: GoalKind
-    goal_title: str = Field(min_length=1, max_length=120)
-    goal_details: str = Field(default="", max_length=1000)
+    goal_title: Trimmed = Field(min_length=1, max_length=120)
+    goal_details: Multiline = Field(default="", max_length=1000)
+    weekly_hours: FiniteFloat = Field(default=5, ge=1, le=80)
 
 
 class Profile(ProfileBase, table=True):
@@ -34,6 +46,7 @@ class Profile(ProfileBase, table=True):
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     skills: list[ProfileSkill] = Relationship(back_populates="profile", cascade_delete=True)
+    goal_skills: list[GoalSkill] = Relationship(back_populates="profile", cascade_delete=True)
 
 
 class ProfileCreate(ProfileBase):
@@ -41,16 +54,19 @@ class ProfileCreate(ProfileBase):
 
 
 class ProfileUpdate(SQLModel):
-    name: str | None = Field(default=None, min_length=1, max_length=80)
-    years_experience: float | None = Field(default=None, ge=0, le=60)
+    """Partial update. A field left out or sent as null is not changed."""
+
+    name: Trimmed | None = Field(default=None, min_length=1, max_length=80)
+    years_experience: FiniteFloat | None = Field(default=None, ge=0, le=60)
     goal_kind: GoalKind | None = None
-    goal_title: str | None = Field(default=None, min_length=1, max_length=120)
-    goal_details: str | None = Field(default=None, max_length=1000)
+    goal_title: Trimmed | None = Field(default=None, min_length=1, max_length=120)
+    goal_details: Multiline | None = Field(default=None, max_length=1000)
+    weekly_hours: FiniteFloat | None = Field(default=None, ge=1, le=80)
 
 
 class SkillEntry(SQLModel):
     level: Level
-    years: float = Field(default=0, ge=0, le=60)
+    years: FiniteFloat = Field(default=0, ge=0, le=60)
 
 
 class ProfileSkill(SkillEntry, table=True):
@@ -60,6 +76,27 @@ class ProfileSkill(SkillEntry, table=True):
     skill_id: int = Field(primary_key=True)
 
     profile: Profile = Relationship(back_populates="skills")
+
+
+class GoalSkillSource(StrEnum):
+    SUGGESTED = "suggested"
+    MANUAL = "manual"
+
+
+class GoalSkillEntry(SQLModel):
+    target_level: Level = Level.INTERMEDIATE
+
+
+class GoalSkill(GoalSkillEntry, table=True):
+    """A skill the profile's goal calls for, and the level it should reach."""
+
+    profile_id: int | None = Field(
+        default=None, foreign_key="profile.id", primary_key=True, ondelete="CASCADE"
+    )
+    skill_id: int = Field(primary_key=True)
+    source: GoalSkillSource = GoalSkillSource.MANUAL
+
+    profile: Profile = Relationship(back_populates="goal_skills")
 
 
 class ProfileSkillRead(SkillEntry):

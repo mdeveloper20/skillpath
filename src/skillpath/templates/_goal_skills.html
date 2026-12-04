@@ -1,0 +1,55 @@
+{% from "_macros.html" import skill_options, level_options, level_name %}
+<section id="gaps">
+  <div class="section-head">
+    <h2>Gap analysis</h2>
+    <button class="secondary" type="button"
+            hx-post="{{ url_for('goal_skill_suggest', profile_id=profile.id) }}"
+            hx-target="#plan">Suggest from goal</button>
+  </div>
+  <p class="muted">
+    Skills the goal "{{ profile.goal_title }}" calls for. Add or remove any of them.
+  </p>
+
+  {% if goal_skills %}
+  <table>
+    <thead>
+      <tr><th>Skill</th><th>You</th><th>Target</th><th>Status</th><th>From</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for row in goal_skills %}
+      <tr>
+        <td>{{ row.name }}</td>
+        <td>
+          {{ level_name(row.current_level) }}
+          {% if row.inferred_from %}<span class="muted">from {{ row.inferred_from }}</span>{% endif %}
+        </td>
+        <td>{{ row.target_level.label }}</td>
+        <td><span class="badge {{ row.status.value }}">{{ row.status.value | capitalize }}</span></td>
+        <td class="muted">{{ row.source.value | capitalize }}</td>
+        <td>
+          <button class="link" type="button"
+                  hx-delete="{{ url_for('goal_skill_remove', profile_id=profile.id, skill_id=row.skill_id) }}"
+                  hx-target="#plan">Remove</button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">
+    Nothing matched the goal. Name skills in the goal text and suggest again, or add them by hand.
+  </p>
+  {% endif %}
+
+  <form class="inline" hx-post="{{ url_for('goal_skill_set', profile_id=profile.id) }}" hx-target="#plan">
+    <label>
+      Skill
+      <select name="skill_id" required>{{ skill_options(categories) }}</select>
+    </label>
+    <label>
+      Target level
+      <select name="target_level" required>{{ level_options(levels, levels[1]) }}</select>
+    </label>
+    <button type="submit">Add or update</button>
+  </form>
+</section>

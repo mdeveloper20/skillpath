@@ -31,6 +31,7 @@ class SkillGraph:
         self._children = {
             parent_id: tuple(sorted(kids, key=_by_name)) for parent_id, kids in children.items()
         }
+        self._by_name = {_by_name(skill): skill for skill in self._by_id.values()}
 
     @classmethod
     def from_file(cls, path: Path) -> Self:
@@ -50,6 +51,12 @@ class SkillGraph:
 
     def get(self, skill_id: int) -> Skill | None:
         return self._by_id.get(skill_id)
+
+    def named(self, name: str) -> Skill:
+        try:
+            return self._by_name[name.casefold()]
+        except KeyError:
+            raise ValueError(f"unknown skill name: {name!r}") from None
 
     def children(self, skill_id: int) -> tuple[Skill, ...]:
         return self._children.get(skill_id, ())

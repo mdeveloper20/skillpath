@@ -1,11 +1,14 @@
 from collections.abc import Iterator
-from typing import Annotated
+from typing import Annotated, Final
 
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, HTTPException, Path, Request, status
 from sqlmodel import Session
 
+from skillpath.curriculum import Curriculum
 from skillpath.models import Profile
 from skillpath.skills import Skill, SkillGraph
+
+SQLITE_MAX_INT: Final = 2**63 - 1
 
 
 def get_session(request: Request) -> Iterator[Session]:
@@ -18,11 +21,19 @@ def get_graph(request: Request) -> SkillGraph:
     return graph
 
 
+def get_curriculum(request: Request) -> Curriculum:
+    curriculum: Curriculum = request.app.state.curriculum
+    return curriculum
+
+
 SessionDep = Annotated[Session, Depends(get_session)]
 GraphDep = Annotated[SkillGraph, Depends(get_graph)]
+CurriculumDep = Annotated[Curriculum, Depends(get_curriculum)]
 
 
-def get_profile(profile_id: int, session: SessionDep) -> Profile:
+def get_profile(
+    profile_id: Annotated[int, Path(ge=1, le=SQLITE_MAX_INT)], session: SessionDep
+) -> Profile:
     profile = session.get(Profile, profile_id)
     if profile is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Profile not found")

@@ -1,0 +1,37 @@
+{% from "_macros.html" import level_name %}
+<section id="path">
+  <h2>Learning path</h2>
+
+  {% if path.steps %}
+  <p class="muted">
+    {{ path.steps | length }} steps, {{ path.total_hours }} hours.
+    About {{ path.weeks }} {{ "week" if path.weeks == 1 else "weeks" }}
+    at {{ profile.weekly_hours | round(1) }} hours a week.
+  </p>
+  <ol class="steps">
+    {% for step in path.steps %}
+    <li>
+      <div class="step-main">
+        <strong>{{ step.name }}</strong>
+        <span>{{ level_name(step.from_level) }} → {{ step.to_level.label }}</span>
+        <span class="hours">{{ step.hours }} h</span>
+      </div>
+      <div class="muted">
+        {% if step.reason.value == "prerequisite" %}
+        Needed before {{ step.needed_for | join(", ") }}.
+        {% else %}
+        Goal skill.
+        {% endif %}
+        {% if step.shortened_by %}
+        Shorter because you know {{ step.shortened_by }}.
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  {% elif goal_skills %}
+  <p class="muted">No gaps left. Every goal skill is at its target level.</p>
+  {% else %}
+  <p class="muted">Add goal skills to see a path.</p>
+  {% endif %}
+</section>

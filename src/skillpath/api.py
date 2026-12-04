@@ -1,8 +1,10 @@
 from fastapi import APIRouter, HTTPException, status
 
-from skillpath import profiles
-from skillpath.deps import GraphDep, ProfileDep, SessionDep, SkillDep
-from skillpath.models import ProfileCreate, ProfileRead, ProfileUpdate, SkillEntry
+from skillpath import goals, paths, profiles
+from skillpath.deps import CurriculumDep, GraphDep, ProfileDep, SessionDep, SkillDep
+from skillpath.goals import GoalSkillRead
+from skillpath.models import GoalSkillEntry, ProfileCreate, ProfileRead, ProfileUpdate, SkillEntry
+from skillpath.paths import LearningPath
 from skillpath.skills import Skill
 
 router = APIRouter()
@@ -19,8 +21,11 @@ def list_profiles(session: SessionDep, graph: GraphDep) -> list[ProfileRead]:
 
 
 @router.post("/profiles", status_code=status.HTTP_201_CREATED, tags=["profiles"])
-def create_profile(data: ProfileCreate, session: SessionDep, graph: GraphDep) -> ProfileRead:
-    return profiles.read_profile(profiles.create_profile(session, data), graph)
+def create_profile(
+    data: ProfileCreate, session: SessionDep, curriculum: CurriculumDep
+) -> ProfileRead:
+    profile = profiles.create_profile(session, data, curriculum)
+    return profiles.read_profile(profile, curriculum.graph)
 
 
 @router.get("/profiles/{profile_id}", tags=["profiles"])
@@ -30,9 +35,10 @@ def get_profile(profile: ProfileDep, graph: GraphDep) -> ProfileRead:
 
 @router.patch("/profiles/{profile_id}", tags=["profiles"])
 def update_profile(
-    data: ProfileUpdate, profile: ProfileDep, session: SessionDep, graph: GraphDep
+    data: ProfileUpdate, profile: ProfileDep, session: SessionDep, curriculum: CurriculumDep
 ) -> ProfileRead:
-    return profiles.read_profile(profiles.update_profile(session, profile, data), graph)
+    profiles.update_profile(session, profile, data, curriculum)
+    return profiles.read_profile(profile, curriculum.graph)
 
 
 @router.delete("/profiles/{profile_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["profiles"])
@@ -56,3 +62,43 @@ def set_skill(
 def remove_skill(skill_id: int, profile: ProfileDep, session: SessionDep) -> None:
     if not profiles.remove_skill(session, profile, skill_id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Skill is not on this profile")
+
+
+@router.get("/profiles/{profile_id}/goal-skills", tags=["gap analysis"])
+def list_goal_skills(profile: ProfileDep, curriculum: CurriculumDep) -> list[GoalSkillRead]:
+    return goals.read_goal_skills(profile, curriculum)
+
+
+@router.post("/profiles/{profile_id}/goal-skills/suggest", tags=["gap analysis"])
+def suggest_goal_skills(
+    profile: ProfileDep, session: SessionDep, curriculum: CurriculumDep
+) -> list[GoalSkillRead]:
+    goals.refresh_suggestions(session, profile, curriculum)
+    return goals.read_goal_skills(profile, curriculum)
+
+
+@router.put("/profiles/{profile_id}/goal-skills/{skill_id}", tags=["gap analysis"])
+def set_goal_skill(
+    entry: GoalSkillEntry,
+    profile: ProfileDep,
+    skill: SkillDep,
+    session: SessionDep,
+    curriculum: CurriculumDep,
+) -> list[GoalSkillRead]:
+    goals.set_goal_skill(session, profile, skill, entry)
+    return goals.read_goal_skills(profile, curriculum)
+
+
+@router.delete(
+    "/profiles/{profile_id}/goal-skills/{skill_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    tags=["gap analysis"],
+)
+def remove_goal_skill(skill_id: int, profile: ProfileDep, session: SessionDep) -> None:
+    if not goals.remove_goal_skill(session, profile, skill_id):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Skill is not part of this goal")
+
+
+@router.get("/profiles/{profile_id}/path", tags=["learning path"])
+def get_path(profile: ProfileDep, curriculum: CurriculumDep) -> LearningPath:
+    return paths.path_for(profile, curriculum)
