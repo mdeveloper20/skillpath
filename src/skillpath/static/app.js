@@ -18,3 +18,16 @@ document.addEventListener("htmx:sendError", () => {
   flash().textContent = "The server could not be reached. Try again.";
   flash().hidden = false;
 });
+
+// The whole plan is swapped after an edit. Keep the view on the section that was used.
+let editedSection = null;
+
+document.addEventListener("htmx:beforeRequest", (event) => {
+  editedSection = event.detail.elt.closest("#plan section")?.id ?? null;
+});
+
+document.addEventListener("htmx:afterSwap", (event) => {
+  if (event.detail.target.id === "plan" && editedSection) {
+    document.getElementById(editedSection)?.scrollIntoView({ block: "start" });
+  }
+});

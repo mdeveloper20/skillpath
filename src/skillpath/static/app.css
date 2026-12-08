@@ -151,8 +151,14 @@ button.small { padding: 0.2rem 0.6rem; font-size: 0.85rem; }
   border-left: 3px solid var(--accent);
   border-radius: 0.4rem;
   background: var(--surface);
+  /* Stays in view, since the edit that caused it can be anywhere in the plan. */
+  position: sticky;
+  top: 0.5rem;
+  z-index: 1;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 12%);
 }
 .notice p { margin: 0.15rem 0; }
+#plan section { scroll-margin-top: 7rem; }
 
 progress { width: 100%; accent-color: var(--accent); }
 .next { margin-bottom: 0; }
