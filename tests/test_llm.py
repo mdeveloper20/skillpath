@@ -91,3 +91,13 @@ def test_key_is_read_from_the_environment_and_never_shown(
     assert settings.openai_api_key == SecretStr("sk-test-value")
     assert "sk-test-value" not in repr(settings)
     assert settings.llm_fault is FailureReason.RATE_LIMITED
+
+
+def test_blank_key_counts_as_no_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OPENAI_API_KEY", " ")
+
+    settings = Settings()
+
+    assert settings.openai_api_key is None
+    llm = LLM(api_key=settings.openai_api_key, model="any", timeout=1)
+    assert llm.unavailable is FailureReason.NOT_CONFIGURED

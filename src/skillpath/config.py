@@ -1,7 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import AliasChoices, Field, SecretStr
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from skillpath.llm import FailureReason
@@ -25,6 +25,12 @@ class Settings(BaseSettings):
     llm_timeout: float = Field(default=20, gt=0)
     # Makes every LLM call fail in the given way, to show and test the fallbacks.
     llm_fault: FailureReason | None = None
+
+    @field_validator("openai_api_key", mode="before")
+    @classmethod
+    def _blank_key_is_no_key(cls, value: object) -> object:
+        # `OPENAI_API_KEY=` in a shell or a compose file would otherwise stop the app at startup.
+        return None if isinstance(value, str) and not value.strip() else value
 
 
 @lru_cache
