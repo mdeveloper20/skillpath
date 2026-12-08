@@ -134,6 +134,16 @@ def test_rules_brief_with_nothing_related_says_so(
     ]
 
 
+def test_rules_exercise_does_not_assume_an_install(
+    client: TestClient, profile: dict[str, Any]
+) -> None:
+    prompts = client.get("/api/skills", params={"q": "prompt engineering"}).json()[0]["id"]
+
+    data = brief(client, profile["id"], prompts)
+
+    assert data["first_exercise"].startswith("Find the smallest Prompt Engineering example")
+
+
 def test_brief_for_a_skill_off_the_path_is_a_404(
     client: TestClient, profile: dict[str, Any]
 ) -> None:

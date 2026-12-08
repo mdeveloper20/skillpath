@@ -24,7 +24,7 @@ One or two sentences per item. No greetings, no markdown.
 """
 
 _EXERCISES = {
-    Level.BEGINNER: "Install {name} and get the smallest working example running end to end.",
+    Level.BEGINNER: "Find the smallest {name} example you can and work through it end to end.",
     Level.INTERMEDIATE: "Rebuild one small thing you have built before, this time with {name}.",
     Level.ADVANCED: "Pick a part of {name} you have only used by copying, and build it yourself.",
     Level.EXPERT: "Read how one feature of {name} you rely on is implemented, and write it up.",

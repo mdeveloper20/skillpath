@@ -118,6 +118,24 @@ def test_failed_call_falls_back_to_the_rules(client: TestClient, profile: dict[s
     assert [e["name"] for e in proposal["edits"]] == ["Kubernetes"]
 
 
+def test_rules_leave_out_where_the_developer_comes_from(
+    client: TestClient, profile: dict[str, Any]
+) -> None:
+    proposal = propose(client, profile["id"], "I come from Node and want Docker first.")
+
+    assert [e["name"] for e in proposal["edits"]] == ["Docker"]
+
+
+def test_rules_leave_out_what_the_developer_knows(
+    client: TestClient, profile: dict[str, Any]
+) -> None:
+    client.put(f"/api/profiles/{profile['id']}/skills/{DOCKER}", json={"level": 3})
+
+    proposal = propose(client, profile["id"], "Add docker and k8s.")
+
+    assert [e["name"] for e in proposal["edits"]] == ["Kubernetes"]
+
+
 def test_rules_say_so_when_nothing_is_named(client: TestClient, profile: dict[str, Any]) -> None:
     proposal = propose(client, profile["id"], "Make it faster somehow.")
 
