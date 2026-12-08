@@ -3,6 +3,7 @@ from enum import IntEnum, StrEnum
 from typing import Annotated
 
 from pydantic import AfterValidator, FiniteFloat, StringConstraints
+from sqlalchemy import UniqueConstraint
 from sqlmodel import Field, Relationship, SQLModel
 
 
@@ -47,6 +48,9 @@ class Profile(ProfileBase, table=True):
 
     skills: list[ProfileSkill] = Relationship(back_populates="profile", cascade_delete=True)
     goal_skills: list[GoalSkill] = Relationship(back_populates="profile", cascade_delete=True)
+    completed_steps: list[CompletedStep] = Relationship(
+        back_populates="profile", cascade_delete=True
+    )
 
 
 class ProfileCreate(ProfileBase):
@@ -97,6 +101,29 @@ class GoalSkill(GoalSkillEntry, table=True):
     source: GoalSkillSource = GoalSkillSource.MANUAL
 
     profile: Profile = Relationship(back_populates="goal_skills")
+
+
+class CompletedStep(SQLModel, table=True):
+    """A path step the developer finished. The path itself is never stored."""
+
+    # Two requests racing to finish the same step must not both leave a row.
+    __table_args__ = (UniqueConstraint("profile_id", "skill_id", "to_level"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    profile_id: int | None = Field(
+        default=None, foreign_key="profile.id", index=True, ondelete="CASCADE", nullable=False
+    )
+    skill_id: int
+    # Level the profile listed before the step. None when the start level was inferred or absent.
+    listed_before: Level | None = None
+    from_level: Level | None = None
+    to_level: Level
+    hours: int
+    # Set once the skill is edited by hand. Undo could no longer restore what was there.
+    skill_edited: bool = False
+    completed_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+    profile: Profile = Relationship(back_populates="completed_steps")
 
 
 class ProfileSkillRead(SkillEntry):

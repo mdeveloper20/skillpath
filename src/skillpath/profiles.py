@@ -5,6 +5,7 @@ from sqlmodel import Session, col, select
 from skillpath import goals
 from skillpath.curriculum import Curriculum
 from skillpath.models import (
+    Level,
     Profile,
     ProfileCreate,
     ProfileRead,
@@ -54,6 +55,7 @@ def set_skill(session: Session, profile: Profile, skill: Skill, entry: SkillEntr
     else:
         row.level, row.years = entry.level, entry.years
     session.add(row)
+    _settle_steps(session, profile, skill.id, level=entry.level)
     session.commit()
     session.refresh(profile)
 
@@ -63,9 +65,24 @@ def remove_skill(session: Session, profile: Profile, skill_id: int) -> bool:
     if row is None:
         return False
     session.delete(row)
+    _settle_steps(session, profile, skill_id)
     session.commit()
     session.refresh(profile)
     return True
+
+
+def _settle_steps(
+    session: Session, profile: Profile, skill_id: int, *, level: Level | None = None
+) -> None:
+    """A hand edit drops the finished steps it contradicts and puts the rest out of undo's reach."""
+    for step in profile.completed_steps:
+        if step.skill_id != skill_id:
+            continue
+        if level is None or step.to_level > level:
+            session.delete(step)
+        else:
+            step.skill_edited = True
+            session.add(step)
 
 
 def read_profile(profile: Profile, graph: SkillGraph) -> ProfileRead:

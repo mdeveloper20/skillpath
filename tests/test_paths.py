@@ -143,3 +143,32 @@ def test_weeks_follow_the_weekly_hours(curriculum: Curriculum) -> None:
 
     assert build_path({}, targets, curriculum, weekly_hours=5).weeks == 9
     assert build_path({}, targets, curriculum, weekly_hours=45).weeks == 1
+
+
+def test_locked_step_names_what_it_waits_for(curriculum: Curriculum) -> None:
+    path = build_path({}, {FASTAPI: Level.INTERMEDIATE}, curriculum, weekly_hours=5)
+
+    blocked = {step.name: step.blocked_by for step in path.steps}
+    assert blocked == {"Python": [], "REST API": [], "FastAPI": ["Python", "REST API"]}
+
+
+def test_step_waits_for_a_goal_further_down_its_chain() -> None:
+    graph = SkillGraph(
+        [
+            Skill(id=1, name="JavaScript"),
+            Skill(id=2, name="React.js", parent_id=1),
+            Skill(id=3, name="Next.js", parent_id=2),
+        ]
+    )
+    data = CurriculumData(
+        prerequisites={"React.js": ["JavaScript"], "Next.js": ["React.js"]}, similar=[]
+    )
+    known = {2: Level.BEGINNER}
+
+    # React.js is known, so nothing links the two goals directly.
+    path = build_path(
+        known, {3: Level.BEGINNER, 1: Level.ADVANCED}, Curriculum(graph, data), weekly_hours=5
+    )
+
+    assert names(path) == ["JavaScript", "Next.js"]
+    assert path.steps[1].blocked_by == ["JavaScript"]

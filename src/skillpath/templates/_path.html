@@ -2,9 +2,22 @@
 <section id="path">
   <h2>Learning path</h2>
 
-  {% if path.steps %}
+  {% if progress.finished or path.steps %}
   <p class="muted">
-    {{ path.steps | length }} steps, {{ path.total_hours }} hours.
+    {{ progress.done_hours }} of {{ progress.done_hours + progress.remaining_hours }} hours done
+    ({{ progress.percent }}%).
+  </p>
+  <progress max="100" value="{{ progress.percent }}">{{ progress.percent }}%</progress>
+  {% endif %}
+
+  {% if path.steps %}
+  <p class="next">
+    <strong>Next up:</strong> {{ progress.next_step.name }},
+    {{ level_name(progress.next_step.from_level) }} → {{ progress.next_step.to_level.label }}.
+  </p>
+  <p class="muted">
+    {{ path.steps | length }} {{ "step" if path.steps | length == 1 else "steps" }} left,
+    {{ path.total_hours }} hours.
     About {{ path.weeks }} {{ "week" if path.weeks == 1 else "weeks" }}
     at {{ profile.weekly_hours | round(1) }} hours a week.
   </p>
@@ -15,6 +28,11 @@
         <strong>{{ step.name }}</strong>
         <span>{{ level_name(step.from_level) }} → {{ step.to_level.label }}</span>
         <span class="hours">{{ step.hours }} h</span>
+        {% if not step.blocked_by %}
+        <button class="secondary small" type="button"
+                hx-post="{{ url_for('step_complete', profile_id=profile.id, skill_id=step.skill_id) }}"
+                hx-target="#plan">Mark done</button>
+        {% endif %}
       </div>
       <div class="muted">
         {% if step.reason.value == "prerequisite" %}
@@ -25,6 +43,9 @@
         {% if step.shortened_by %}
         Shorter because you know {{ step.shortened_by }}.
         {% endif %}
+        {% if step.blocked_by %}
+        Opens after {{ step.blocked_by | join(", ") }}.
+        {% endif %}
       </div>
     </li>
     {% endfor %}
@@ -33,5 +54,24 @@
   <p class="muted">No gaps left. Every goal skill is at its target level.</p>
   {% else %}
   <p class="muted">Add goal skills to see a path.</p>
+  {% endif %}
+
+  {% if progress.finished %}
+  <h3>Finished</h3>
+  <ul class="finished">
+    {% for step in progress.finished %}
+    <li>
+      <strong>{{ step.name }}</strong>
+      <span>{{ level_name(step.from_level) }} → {{ step.to_level.label }}</span>
+      <span class="muted">{{ step.hours }} h, {{ step.completed_at.strftime("%d %b") }}</span>
+      {% if not step.on_goal %}<span class="muted">From an earlier goal.</span>{% endif %}
+      {% if step.can_undo %}
+      <button class="link" type="button"
+              hx-delete="{{ url_for('step_undo', profile_id=profile.id, skill_id=step.skill_id) }}"
+              hx-target="#plan">Undo</button>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
   {% endif %}
 </section>

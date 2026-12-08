@@ -1,0 +1,17 @@
+{% if change %}
+<div class="notice" role="status">
+  {% if change.finished %}<p><strong>Finished:</strong> {{ change.finished | join(", ") }}.</p>{% endif %}
+  {% if change.reopened %}<p><strong>Back on the path:</strong> {{ change.reopened | join(", ") }}.</p>{% endif %}
+  {% if change.added %}<p><strong>Added:</strong> {{ change.added | join(", ") }}.</p>{% endif %}
+  {% if change.removed %}<p><strong>Removed:</strong> {{ change.removed | join(", ") }}.</p>{% endif %}
+  {% for step in change.resized %}
+  <p><strong>{{ step.name }}:</strong> {{ step.hours_before }} h, now {{ step.hours_after }} h.</p>
+  {% endfor %}
+  <p class="muted">
+    {{ change.hours_before }} h left before, {{ change.hours_after }} h now.
+    {% if change.hours_after %}
+    About {{ change.weeks_after }} {{ "week" if change.weeks_after == 1 else "weeks" }} to go.
+    {% endif %}
+  </p>
+</div>
+{% endif %}

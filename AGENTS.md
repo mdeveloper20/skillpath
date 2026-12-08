@@ -18,7 +18,8 @@ idiomatic Python matters more here than clever code.
 - `src/skillpath/skills.py`: read-only skill graph loaded from `skills.json`.
 - `src/skillpath/curriculum.py`: prerequisites, similar skills, effort weights, aliases
   and role templates, loaded from `data/curriculum.json`.
-- `src/skillpath/profiles.py`, `goals.py`, `paths.py`: the logic. Routers stay thin.
+- `src/skillpath/profiles.py`, `goals.py`, `paths.py`, `progress.py`: the logic. Routers stay
+  thin.
 - `src/skillpath/api.py`: JSON API under `/api`.
 - `src/skillpath/web.py`: HTML pages and htmx partials.
 - `tests/`: pytest, run against a temporary SQLite file.

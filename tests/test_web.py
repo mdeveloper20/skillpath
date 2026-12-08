@@ -2,7 +2,7 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
-PYTHON = 75
+FLASK, PYTHON, FASTAPI = 58, 75, 430
 
 
 def test_home_lists_profiles(client: TestClient, profile: dict[str, Any]) -> None:
@@ -40,7 +40,7 @@ def test_skill_form_returns_the_updated_section(
     )
 
     assert response.status_code == 200
-    assert response.text.lstrip().startswith('<section id="skills">')
+    assert '<section id="skills">' in response.text
     assert "Advanced" in response.text
 
 
@@ -162,3 +162,81 @@ def test_form_with_an_unknown_skill_is_rejected(
     )
 
     assert response.status_code == 422
+
+
+def test_open_steps_have_a_done_button_and_locked_ones_say_why(
+    client: TestClient, profile: dict[str, Any]
+) -> None:
+    page = client.get(f"/profiles/{profile['id']}").text
+
+    assert "Next up:" in page
+    assert f"/path/steps/{PYTHON}/done" in page
+    assert f"/path/steps/{FASTAPI}/done" not in page
+    assert "Opens after Python, REST API." in page
+    assert 'class="notice"' not in page
+
+
+def test_marking_a_step_done_reports_it(client: TestClient, profile: dict[str, Any]) -> None:
+    response = client.post(f"/profiles/{profile['id']}/path/steps/{PYTHON}/done")
+
+    assert response.status_code == 200
+    assert "<strong>Finished:</strong> Python." in response.text
+    assert "<h3>Finished</h3>" in response.text
+    assert "Undo" in response.text
+
+
+def test_locked_step_is_refused_on_the_page(client: TestClient, profile: dict[str, Any]) -> None:
+    response = client.post(f"/profiles/{profile['id']}/path/steps/{FASTAPI}/done")
+
+    assert response.status_code == 409
+
+
+def test_unknown_step_on_the_page_is_a_404(client: TestClient, profile: dict[str, Any]) -> None:
+    for skill_id in (999999, -1, 2**63):
+        url = f"/profiles/{profile['id']}/path/steps/{skill_id}/done"
+
+        assert client.post(url).status_code == 404
+        assert client.delete(url).status_code == 404
+
+
+def test_undo_out_of_order_is_refused_on_the_page(
+    client: TestClient, profile: dict[str, Any]
+) -> None:
+    client.post(f"/profiles/{profile['id']}/path/steps/{PYTHON}/done")
+    client.post(f"/profiles/{profile['id']}/path/steps/{FLASK}/done")
+
+    response = client.delete(f"/profiles/{profile['id']}/path/steps/{PYTHON}/done")
+
+    assert response.status_code == 409
+
+
+def test_undo_on_the_page_puts_the_step_back(client: TestClient, profile: dict[str, Any]) -> None:
+    client.post(f"/profiles/{profile['id']}/path/steps/{PYTHON}/done")
+
+    response = client.delete(f"/profiles/{profile['id']}/path/steps/{PYTHON}/done")
+
+    assert "<strong>Back on the path:</strong> Python." in response.text
+    assert "<h3>Finished</h3>" not in response.text
+
+
+def test_changing_the_goal_reports_what_happened_to_the_path(
+    client: TestClient, profile: dict[str, Any]
+) -> None:
+    response = client.post(
+        f"/profiles/{profile['id']}",
+        data=profile_form(name="Ada L.", goal_title="Docker"),
+        headers={"HX-Request": "true"},
+    )
+
+    assert response.status_code == 200
+    assert "<strong>Added:</strong>" in response.text
+    assert "<strong>Removed:</strong>" in response.text
+    assert '<h1 id="profile-name" hx-swap-oob="true">Ada L.</h1>' in response.text
+
+
+def test_edit_that_leaves_the_path_alone_shows_no_notice(
+    client: TestClient, profile: dict[str, Any]
+) -> None:
+    response = client.post(f"/profiles/{profile['id']}/goal-skills/suggest")
+
+    assert 'class="notice"' not in response.text

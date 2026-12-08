@@ -1,10 +1,11 @@
 from fastapi import APIRouter, HTTPException, status
 
-from skillpath import goals, paths, profiles
+from skillpath import goals, paths, profiles, progress
 from skillpath.deps import CurriculumDep, GraphDep, ProfileDep, SessionDep, SkillDep
 from skillpath.goals import GoalSkillRead
 from skillpath.models import GoalSkillEntry, ProfileCreate, ProfileRead, ProfileUpdate, SkillEntry
 from skillpath.paths import LearningPath
+from skillpath.progress import Progress, StepOutcome
 from skillpath.skills import Skill
 
 router = APIRouter()
@@ -102,3 +103,45 @@ def remove_goal_skill(skill_id: int, profile: ProfileDep, session: SessionDep) -
 @router.get("/profiles/{profile_id}/path", tags=["learning path"])
 def get_path(profile: ProfileDep, curriculum: CurriculumDep) -> LearningPath:
     return paths.path_for(profile, curriculum)
+
+
+@router.get("/profiles/{profile_id}/progress", tags=["progress"])
+def get_progress(profile: ProfileDep, curriculum: CurriculumDep) -> Progress:
+    return progress.read_progress(profile, paths.path_for(profile, curriculum), curriculum)
+
+
+@router.post(
+    "/profiles/{profile_id}/path/steps/{skill_id}/done",
+    status_code=status.HTTP_201_CREATED,
+    tags=["progress"],
+)
+def complete_step(
+    profile: ProfileDep, skill: SkillDep, session: SessionDep, curriculum: CurriculumDep
+) -> StepOutcome:
+    before = progress.snapshot(profile, curriculum)
+    try:
+        progress.complete_step(session, profile, skill.id, curriculum)
+    except progress.StepNotOpenError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Skill is not a step on the path") from None
+    except progress.StepLockedError as error:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from None
+    return StepOutcome(
+        progress=progress.read_progress(profile, paths.path_for(profile, curriculum), curriculum),
+        change=progress.change_since(before, profile, curriculum),
+    )
+
+
+@router.delete(
+    "/profiles/{profile_id}/path/steps/{skill_id}/done",
+    status_code=status.HTTP_204_NO_CONTENT,
+    tags=["progress"],
+)
+def undo_step(profile: ProfileDep, skill: SkillDep, session: SessionDep) -> None:
+    try:
+        progress.undo_step(session, profile, skill.id)
+    except progress.StepNotFinishedError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Step is not finished") from None
+    except progress.UndoBlockedError:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Only the newest finished step can be taken back"
+        ) from None

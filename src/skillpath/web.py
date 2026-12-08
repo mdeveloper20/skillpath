@@ -2,10 +2,10 @@ from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Form, HTTPException, Request, status
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
-from skillpath import goals, paths, profiles
+from skillpath import goals, paths, profiles, progress
 from skillpath.curriculum import Curriculum
 from skillpath.deps import CurriculumDep, ProfileDep, SessionDep
 from skillpath.models import (
@@ -17,6 +17,7 @@ from skillpath.models import (
     ProfileUpdate,
     SkillEntry,
 )
+from skillpath.progress import Snapshot
 from skillpath.skills import Skill, SkillGraph
 
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
@@ -34,10 +35,12 @@ class GoalSkillForm(GoalSkillEntry):
 
 def _profile_context(profile: Profile, curriculum: Curriculum) -> dict[str, Any]:
     graph = curriculum.graph
+    path = paths.path_for(profile, curriculum)
     return {
         "profile": profiles.read_profile(profile, graph),
         "goal_skills": goals.read_goal_skills(profile, curriculum),
-        "path": paths.path_for(profile, curriculum),
+        "path": path,
+        "progress": progress.read_progress(profile, path, curriculum),
         "categories": [
             (category, list(graph.descendants(category.id))) for category in graph.categories()
         ],
@@ -46,9 +49,19 @@ def _profile_context(profile: Profile, curriculum: Curriculum) -> dict[str, Any]
     }
 
 
-def _plan(request: Request, profile: Profile, curriculum: Curriculum) -> HTMLResponse:
+def _plan(
+    request: Request,
+    profile: Profile,
+    curriculum: Curriculum,
+    before: Snapshot,
+    *,
+    refresh_name: bool = False,
+) -> HTMLResponse:
     """Skills, gaps and path depend on each other, so they are always re-rendered together."""
-    return templates.TemplateResponse(request, "_plan.html", _profile_context(profile, curriculum))
+    context = _profile_context(profile, curriculum)
+    context["change"] = progress.change_since(before, profile, curriculum)
+    context["refresh_name"] = refresh_name
+    return templates.TemplateResponse(request, "_plan.html", context)
 
 
 def _skill_or_422(graph: SkillGraph, skill_id: int) -> Skill:
@@ -90,10 +103,13 @@ def profile_update(
     profile: ProfileDep,
     session: SessionDep,
     curriculum: CurriculumDep,
-) -> RedirectResponse:
+) -> Response:
+    before = progress.snapshot(profile, curriculum)
     # The form posts every field, and an emptied one arrives as its default.
     changes = ProfileUpdate.model_validate(data.model_dump())
     profiles.update_profile(session, profile, changes, curriculum)
+    if "HX-Request" in request.headers:
+        return _plan(request, profile, curriculum, before, refresh_name=True)
     return RedirectResponse(
         request.url_for("profile_page", profile_id=profile.id), status.HTTP_303_SEE_OTHER
     )
@@ -107,9 +123,10 @@ def skill_set(
     session: SessionDep,
     curriculum: CurriculumDep,
 ) -> HTMLResponse:
+    before = progress.snapshot(profile, curriculum)
     skill = _skill_or_422(curriculum.graph, form.skill_id)
     profiles.set_skill(session, profile, skill, form)
-    return _plan(request, profile, curriculum)
+    return _plan(request, profile, curriculum, before)
 
 
 @router.delete("/profiles/{profile_id}/skills/{skill_id}")
@@ -120,8 +137,9 @@ def skill_remove(
     session: SessionDep,
     curriculum: CurriculumDep,
 ) -> HTMLResponse:
+    before = progress.snapshot(profile, curriculum)
     profiles.remove_skill(session, profile, skill_id)
-    return _plan(request, profile, curriculum)
+    return _plan(request, profile, curriculum, before)
 
 
 @router.post("/profiles/{profile_id}/goal-skills")
@@ -132,17 +150,19 @@ def goal_skill_set(
     session: SessionDep,
     curriculum: CurriculumDep,
 ) -> HTMLResponse:
+    before = progress.snapshot(profile, curriculum)
     skill = _skill_or_422(curriculum.graph, form.skill_id)
     goals.set_goal_skill(session, profile, skill, form)
-    return _plan(request, profile, curriculum)
+    return _plan(request, profile, curriculum, before)
 
 
 @router.post("/profiles/{profile_id}/goal-skills/suggest")
 def goal_skill_suggest(
     request: Request, profile: ProfileDep, session: SessionDep, curriculum: CurriculumDep
 ) -> HTMLResponse:
+    before = progress.snapshot(profile, curriculum)
     goals.refresh_suggestions(session, profile, curriculum)
-    return _plan(request, profile, curriculum)
+    return _plan(request, profile, curriculum, before)
 
 
 @router.delete("/profiles/{profile_id}/goal-skills/{skill_id}")
@@ -153,5 +173,44 @@ def goal_skill_remove(
     session: SessionDep,
     curriculum: CurriculumDep,
 ) -> HTMLResponse:
+    before = progress.snapshot(profile, curriculum)
     goals.remove_goal_skill(session, profile, skill_id)
-    return _plan(request, profile, curriculum)
+    return _plan(request, profile, curriculum, before)
+
+
+@router.post("/profiles/{profile_id}/path/steps/{skill_id}/done")
+def step_complete(
+    request: Request,
+    skill_id: int,
+    profile: ProfileDep,
+    session: SessionDep,
+    curriculum: CurriculumDep,
+) -> HTMLResponse:
+    before = progress.snapshot(profile, curriculum)
+    try:
+        progress.complete_step(session, profile, skill_id, curriculum)
+    except progress.StepNotOpenError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Skill is not a step on the path") from None
+    except progress.StepLockedError as error:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from None
+    return _plan(request, profile, curriculum, before)
+
+
+@router.delete("/profiles/{profile_id}/path/steps/{skill_id}/done")
+def step_undo(
+    request: Request,
+    skill_id: int,
+    profile: ProfileDep,
+    session: SessionDep,
+    curriculum: CurriculumDep,
+) -> HTMLResponse:
+    before = progress.snapshot(profile, curriculum)
+    try:
+        progress.undo_step(session, profile, skill_id)
+    except progress.StepNotFinishedError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Step is not finished") from None
+    except progress.UndoBlockedError:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Only the newest finished step can be taken back"
+        ) from None
+    return _plan(request, profile, curriculum, before)

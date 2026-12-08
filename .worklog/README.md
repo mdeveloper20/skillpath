@@ -76,7 +76,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** a `curriculum.json` checked against the skill graph at startup, with the order resolved by `graphlib.TopologicalSorter` from the standard library. A step is shortened when a similar skill is already known. A foundation the developer did not list counts at the level of the strongest listed skill built on it.
 - **Why:** the path must work with no LLM at all, since a failed call is part of the scoring. Data in a file is easy to review and correct, and a bad name or a cycle fails at startup instead of in a request. Trade-off: the file covers the common skills only, and the hour figures are rough estimates.
 - **Agent's role:** the agent proposed the design and wrote the file. Trying a demo profile, it found that a MySQL user was told to learn SQL first, and patched the path. I asked for a deeper check before committing. It found the gap analysis still showed SQL as missing, and moved the rule into one function used by both.
-- **Commits:** pending
+- **Commits:** `e008ffc`
 - **Looking back:** to be filled in at the end.
 
 ### D4. The learning path is computed on demand, never stored
@@ -88,6 +88,18 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** a pure function builds the path from current data. Only skills and goal skills are stored.
 - **Why:** a stored path can go stale, and every edit would need code to repair it. A computed path is always right, and the function is easy to test without a database. Trade-off: finished steps need their own record later, since a learned skill simply drops out of the path.
 - **Agent's role:** the agent proposed this in its plan for the learning path and I approved it.
+- **Commits:** `e008ffc`
+- **Looking back:** to be filled in at the end.
+
+### D5. Finished steps are a record beside the computed path
+
+- **When:** day 4
+- **Area:** architecture
+- **Context:** the progress check must tell when a step is done, what comes next, and what happens when the path changes. D4 means there are no stored steps to tick off.
+- **Options considered:** store the path after all and flag steps as done; keep a done flag per goal skill; raise the skill on the profile and keep a separate row for each finished step.
+- **Choice:** finishing a step raises that skill on the profile to the step's level and adds a `CompletedStep` row holding the levels, the hours and the level listed before. The path is still computed, so the step drops out and the next one opens. Each edit compares the path before and after and reports what was added, removed, reopened or resized.
+- **Why:** the profile stays the one source the path is built from, so progress and gap analysis cannot disagree. The row carries what undo and the progress figures need. Trade-off: a step is self-reported, and a hand edit of a skill has to drop the finished rows it contradicts.
+- **Agent's role:** the agent proposed the design. I asked it to review its own plan more deeply before coding. It found six flaws, among them that undo would turn an inferred level into a listed one and that a goal change would show no notice. It also found that the path order used direct prerequisites only, which let a step shrink silently, and fixed that with a test. Before the commit a second agent instance reviewed the diff and reproduced each finding with a script. That showed undo was unsafe out of order and after a hand edit, and that two requests could finish one step twice. Undo now takes back the newest step only, and the table has a unique constraint.
 - **Commits:** pending
 - **Looking back:** to be filled in at the end.
 

@@ -36,6 +36,7 @@ class Step(BaseModel):
     hours: int
     reason: StepReason
     needed_for: list[str]
+    blocked_by: list[str]
     shortened_by: str | None
 
 
@@ -87,9 +88,9 @@ def build_path(
     for skill_id, level in wanted.items():
         hours[skill_id], shortened_by[skill_id] = _estimate(skill_id, level, levels, curriculum)
 
-    sorter = TopologicalSorter(
-        {skill_id: curriculum.prerequisites(skill_id) & wanted.keys() for skill_id in wanted}
-    )
+    # The whole chain below a step, so a step never overtakes one it would be inferred from.
+    blockers = {skill_id: curriculum.foundations(skill_id) & wanted.keys() for skill_id in wanted}
+    sorter = TopologicalSorter(blockers)
     sorter.prepare()
     order: list[int] = []
     while sorter.is_active():
@@ -108,6 +109,8 @@ def build_path(
             hours=hours[skill_id],
             reason=StepReason.GOAL if skill_id in goal_ids else StepReason.PREREQUISITE,
             needed_for=sorted(graph[sid].name for sid in needed_for[skill_id]),
+            # A step lower in the chain only has to come first while its level is not listed.
+            blocked_by=sorted(graph[sid].name for sid in blockers[skill_id] - known.keys()),
             shortened_by=shortened_by[skill_id],
         )
         for position, skill_id in enumerate(order, start=1)
