@@ -1,0 +1,23 @@
+<section id="roles">
+  <h2>Closest roles</h2>
+  <p class="muted">The role templates, ranked by what your skills leave to learn for each.</p>
+  <table>
+    <thead>
+      <tr><th>Role</th><th>Left to learn</th><th>Time</th></tr>
+    </thead>
+    <tbody>
+      {% for role in roles %}
+      <tr>
+        <td>{{ role.name }}</td>
+        {% if role.steps %}
+        <td>{{ role.steps }} {{ "step" if role.steps == 1 else "steps" }}, {{ role.hours }} h</td>
+        <td class="muted">about {{ role.weeks }} {{ "week" if role.weeks == 1 else "weeks" }}</td>
+        {% else %}
+        <td>Nothing</td>
+        <td class="muted">ready now</td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>

@@ -52,6 +52,7 @@ def _profile_context(profile: Profile, curriculum: Curriculum) -> dict[str, Any]
         "path": path,
         "weeks": schedule.weekly_plan(path, profile.weekly_hours),
         "progress": progress.read_progress(profile, path, curriculum),
+        "roles": paths.closest_roles(profile, curriculum),
         "categories": [
             (category, list(graph.descendants(category.id))) for category in graph.categories()
         ],

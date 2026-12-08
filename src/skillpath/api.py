@@ -15,7 +15,7 @@ from skillpath.models import (
     ProfileUpdate,
     SkillEntry,
 )
-from skillpath.paths import LearningPath
+from skillpath.paths import LearningPath, RoleFit
 from skillpath.planning import Proposal
 from skillpath.progress import Progress, StepOutcome
 from skillpath.schedule import Week
@@ -138,6 +138,12 @@ def set_goal_skill(
 def remove_goal_skill(skill_id: int, profile: ProfileDep, session: SessionDep) -> None:
     if not goals.remove_goal_skill(session, profile, skill_id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Skill is not part of this goal")
+
+
+@router.get("/profiles/{profile_id}/roles", tags=["gap analysis"])
+def list_closest_roles(profile: ProfileDep, curriculum: CurriculumDep) -> list[RoleFit]:
+    """The role templates, ranked by how little the profile has left to learn for each."""
+    return paths.closest_roles(profile, curriculum)
 
 
 @router.get("/profiles/{profile_id}/path", tags=["learning path"])

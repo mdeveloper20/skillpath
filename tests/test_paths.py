@@ -1,8 +1,10 @@
+import math
+
 import pytest
 
-from skillpath.curriculum import Curriculum, CurriculumData
-from skillpath.models import Level
-from skillpath.paths import LearningPath, StepReason, build_path
+from skillpath.curriculum import Curriculum, CurriculumData, RoleData
+from skillpath.models import GoalKind, Level, Profile, ProfileSkill
+from skillpath.paths import LearningPath, StepReason, build_path, closest_roles
 from skillpath.skills import Skill, SkillGraph
 
 JS, PYTHON, FASTAPI, REST, EXPRESS, GIT = 1, 2, 3, 4, 5, 6
@@ -24,6 +26,10 @@ def curriculum() -> Curriculum:
         prerequisites={"FastAPI": ["Python", "REST API"], "Express.js": ["JavaScript"]},
         similar=[["JavaScript", "Python"], ["Express.js", "FastAPI"]],
         weights={"Python": 1.5, "Git": 0.5},
+        roles=[
+            RoleData(name="Python developer", keywords=["python"], skills={"FastAPI": 2}),
+            RoleData(name="Node developer", keywords=["node"], skills={"Express.js": 2}),
+        ],
     )
     return Curriculum(graph, data)
 
@@ -172,3 +178,15 @@ def test_step_waits_for_a_goal_further_down_its_chain() -> None:
 
     assert names(path) == ["JavaScript", "Next.js"]
     assert path.steps[1].blocked_by == ["JavaScript"]
+
+
+def test_roles_are_ranked_by_what_is_left_to_learn(curriculum: Curriculum) -> None:
+    profile = Profile(name="Ada", goal_kind=GoalKind.ROLE, goal_title="Any", weekly_hours=10)
+    profile.skills = [ProfileSkill(skill_id=EXPRESS, level=Level.INTERMEDIATE)]
+
+    node, python = closest_roles(profile, curriculum)
+
+    assert (node.name, node.steps, node.hours, node.weeks) == ("Node developer", 0, 0, 0)
+    # FastAPI, and the two foundations it needs that are not known yet.
+    assert (python.name, python.steps) == ("Python developer", 3)
+    assert python.weeks == math.ceil(python.hours / 10)

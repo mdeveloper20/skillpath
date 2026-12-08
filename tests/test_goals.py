@@ -146,3 +146,19 @@ def test_foundation_is_met_through_a_skill_built_on_it(client: TestClient) -> No
     assert (sql["status"], sql["current_level"], sql["inferred_from"]) == ("met", 3, "MySQL")
     path = client.get(f"/api/profiles/{profile_id}/path").json()
     assert "SQL" not in [step["name"] for step in path["steps"]]
+
+
+def test_closest_roles_follow_the_profile(client: TestClient) -> None:
+    profile_id = create(client, goal_kind="stack", goal_title="Python")
+    base = f"/api/profiles/{profile_id}"
+    before = client.get(f"{base}/roles").json()
+
+    for name in ("React", "TypeScript", "JavaScript", "HTML", "CSS"):
+        skill = client.get("/api/skills", params={"q": name}).json()[0]["id"]
+        client.put(f"{base}/skills/{skill}", json={"level": 3})
+    after = client.get(f"{base}/roles").json()
+
+    assert len(before) == len(after) == 8
+    assert [role["hours"] for role in after] == sorted(role["hours"] for role in after)
+    assert after[0]["name"] == "Frontend developer"
+    assert "Closest roles" in client.get(f"/profiles/{profile_id}").text

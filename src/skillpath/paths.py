@@ -46,6 +46,15 @@ class LearningPath(BaseModel):
     weeks: int
 
 
+class RoleFit(BaseModel):
+    """How far the profile is from one role template."""
+
+    name: str
+    steps: int
+    hours: int
+    weeks: int
+
+
 def path_for(profile: Profile, curriculum: Curriculum) -> LearningPath:
     return build_path(
         known_levels(profile),
@@ -53,6 +62,18 @@ def path_for(profile: Profile, curriculum: Curriculum) -> LearningPath:
         curriculum,
         weekly_hours=profile.weekly_hours,
     )
+
+
+def closest_roles(profile: Profile, curriculum: Curriculum) -> list[RoleFit]:
+    """Every role template, the one with the least left to learn first."""
+    known = known_levels(profile)
+    fits = []
+    for role in curriculum.roles:
+        path = build_path(known, role.targets, curriculum, weekly_hours=profile.weekly_hours)
+        fits.append(
+            RoleFit(name=role.name, steps=len(path.steps), hours=path.total_hours, weeks=path.weeks)
+        )
+    return sorted(fits, key=lambda fit: (fit.hours, fit.name))
 
 
 def build_path(
