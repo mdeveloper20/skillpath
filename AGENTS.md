@@ -28,6 +28,7 @@ idiomatic Python matters more here than clever code.
   or a calendar file.
 - `src/skillpath/api.py`: JSON API under `/api`.
 - `src/skillpath/web.py`: HTML pages and htmx partials.
+- `src/skillpath/cli.py`: read-only command line client, `uv run skillpath --help`.
 - `tests/`: pytest, run against a temporary SQLite file.
 
 ## Commands
