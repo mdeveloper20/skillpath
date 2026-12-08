@@ -20,6 +20,10 @@ idiomatic Python matters more here than clever code.
   and role templates, loaded from `data/curriculum.json`.
 - `src/skillpath/profiles.py`, `goals.py`, `paths.py`, `progress.py`: the logic. Routers stay
   thin.
+- `src/skillpath/llm.py`: the only place that calls the model. Every failure leaves it as one
+  `LLMError` with a reason.
+- `src/skillpath/planning.py`, `briefs.py`: the two agent features. Each one catches `LLMError`
+  and returns a rule-based result instead.
 - `src/skillpath/api.py`: JSON API under `/api`.
 - `src/skillpath/web.py`: HTML pages and htmx partials.
 - `tests/`: pytest, run against a temporary SQLite file.

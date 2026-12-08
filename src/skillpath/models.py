@@ -51,6 +51,7 @@ class Profile(ProfileBase, table=True):
     completed_steps: list[CompletedStep] = Relationship(
         back_populates="profile", cascade_delete=True
     )
+    briefs: list[StoredBrief] = Relationship(back_populates="profile", cascade_delete=True)
 
 
 class ProfileCreate(ProfileBase):
@@ -91,6 +92,21 @@ class GoalSkillEntry(SQLModel):
     target_level: Level = Level.INTERMEDIATE
 
 
+class GoalEdit(SQLModel):
+    """One change to the goal skills. No target level means the skill is removed."""
+
+    skill_id: int
+    target_level: Level | None
+
+
+class GoalEdits(SQLModel):
+    edits: list[GoalEdit] = Field(max_length=50)
+
+
+class PlanRequest(SQLModel):
+    text: Trimmed = Field(min_length=1, max_length=500)
+
+
 class GoalSkill(GoalSkillEntry, table=True):
     """A skill the profile's goal calls for, and the level it should reach."""
 
@@ -124,6 +140,22 @@ class CompletedStep(SQLModel, table=True):
     completed_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     profile: Profile = Relationship(back_populates="completed_steps")
+
+
+class StoredBrief(SQLModel, table=True):
+    """A brief the model wrote for a step, kept so it is still there when the model is not."""
+
+    profile_id: int | None = Field(
+        default=None, foreign_key="profile.id", primary_key=True, ondelete="CASCADE"
+    )
+    skill_id: int = Field(primary_key=True)
+    # What the brief was written for. It is only reused while both still hold.
+    anchor_id: int | None = None
+    to_level: Level
+    content: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+    profile: Profile = Relationship(back_populates="briefs")
 
 
 class ProfileSkillRead(SkillEntry):

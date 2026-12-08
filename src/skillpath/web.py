@@ -4,14 +4,17 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Form, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
+from pydantic import BaseModel, Json
 
-from skillpath import goals, paths, profiles, progress
+from skillpath import briefs, goals, paths, planning, profiles, progress
 from skillpath.curriculum import Curriculum
-from skillpath.deps import CurriculumDep, ProfileDep, SessionDep
+from skillpath.deps import CurriculumDep, LLMDep, ProfileDep, SessionDep
 from skillpath.models import (
+    GoalEdit,
     GoalKind,
     GoalSkillEntry,
     Level,
+    PlanRequest,
     Profile,
     ProfileCreate,
     ProfileUpdate,
@@ -31,6 +34,11 @@ class SkillForm(SkillEntry):
 
 class GoalSkillForm(GoalSkillEntry):
     skill_id: int
+
+
+class ProposalForm(BaseModel):
+    # Each ticked box carries one edit as JSON.
+    edits: list[Json[GoalEdit]] = []
 
 
 def _profile_context(profile: Profile, curriculum: Curriculum) -> dict[str, Any]:
@@ -165,6 +173,38 @@ def goal_skill_suggest(
     return _plan(request, profile, curriculum, before)
 
 
+@router.post("/profiles/{profile_id}/goal-skills/propose")
+def goal_edits_propose(
+    request: Request,
+    form: Annotated[PlanRequest, Form()],
+    profile: ProfileDep,
+    curriculum: CurriculumDep,
+    llm: LLMDep,
+) -> HTMLResponse:
+    context = {
+        "profile": profile,
+        "proposal": planning.propose(profile, form.text, curriculum, llm),
+        "request_text": form.text,
+    }
+    return templates.TemplateResponse(request, "_proposal.html", context)
+
+
+@router.post("/profiles/{profile_id}/goal-skills/apply")
+def goal_edits_apply(
+    request: Request,
+    form: Annotated[ProposalForm, Form()],
+    profile: ProfileDep,
+    session: SessionDep,
+    curriculum: CurriculumDep,
+) -> HTMLResponse:
+    before = progress.snapshot(profile, curriculum)
+    try:
+        goals.apply_edits(session, profile, form.edits, curriculum.graph)
+    except LookupError as error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from None
+    return _plan(request, profile, curriculum, before)
+
+
 @router.delete("/profiles/{profile_id}/goal-skills/{skill_id}")
 def goal_skill_remove(
     request: Request,
@@ -214,3 +254,19 @@ def step_undo(
             status.HTTP_409_CONFLICT, "Only the newest finished step can be taken back"
         ) from None
     return _plan(request, profile, curriculum, before)
+
+
+@router.post("/profiles/{profile_id}/path/steps/{skill_id}/brief")
+def step_brief(
+    request: Request,
+    skill_id: int,
+    profile: ProfileDep,
+    session: SessionDep,
+    curriculum: CurriculumDep,
+    llm: LLMDep,
+) -> HTMLResponse:
+    try:
+        brief = briefs.brief_for(session, profile, skill_id, curriculum, llm)
+    except progress.StepNotOpenError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Skill is not a step on the path") from None
+    return templates.TemplateResponse(request, "_brief.html", {"brief": brief})

@@ -91,6 +91,10 @@ class Curriculum:
         }
         return list(found)
 
+    def find(self, term: str) -> Skill | None:
+        """The skill with this exact name or alias."""
+        return self._terms.get(term.strip().casefold())
+
     def prerequisites(self, skill_id: int) -> frozenset[int]:
         return self._prerequisites.get(skill_id, frozenset())
 

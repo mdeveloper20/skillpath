@@ -10,6 +10,22 @@
     Skills the goal "{{ profile.goal_title }}" calls for. Add or remove any of them.
   </p>
 
+  {% set down = request.app.state.llm.unavailable %}
+  <form class="inline" hx-post="{{ url_for('goal_edits_propose', profile_id=profile.id) }}"
+        hx-target="#proposal" hx-indicator="#proposal-wait">
+    <label class="grow">
+      Tell the agent what you want
+      <input name="text" maxlength="500" required
+             placeholder="I come from Node and want FastAPI services first. Skip the data libraries.">
+    </label>
+    <button type="submit">Propose changes</button>
+    <span id="proposal-wait" class="htmx-indicator muted">Thinking...</span>
+  </form>
+  {% if down %}
+  <p class="muted">Rule-based mode: {{ down.message }}. Everything still works, without the agent's suggestions.</p>
+  {% endif %}
+  <div id="proposal"></div>
+
   {% if goal_skills %}
   <table>
     <thead>

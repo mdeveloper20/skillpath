@@ -1,0 +1,39 @@
+{% from "_macros.html" import level_name %}
+<div class="proposal">
+  <p>
+    <span class="badge {{ proposal.source.value }}">
+      {{ "From the agent" if proposal.source.value == "agent" else "Rule-based" }}
+    </span>
+    {{ proposal.summary }}
+  </p>
+  {% if proposal.fallback_reason %}
+  <p class="muted">The agent was not used: {{ proposal.fallback_reason }}. These come from the built-in rules.</p>
+  {% endif %}
+
+  {% if proposal.edits %}
+  <form hx-post="{{ url_for('goal_edits_apply', profile_id=profile.id) }}" hx-target="#plan">
+    <ul class="edits">
+      {% for edit in proposal.edits %}
+      <li>
+        <label class="check">
+          <input type="checkbox" name="edits" checked
+                 value='{{ {"skill_id": edit.skill_id, "target_level": edit.target_level} | tojson }}'>
+          <span>
+            <strong>{{ edit.name }}</strong>
+            {% if edit.target_level is none %}
+            remove from the goal
+            {% elif edit.current_target is none %}
+            add at {{ edit.target_level.label }}
+            {% else %}
+            {{ edit.current_target.label }} → {{ edit.target_level.label }}
+            {% endif %}
+            <span class="muted">{{ edit.reason }}</span>
+          </span>
+        </label>
+      </li>
+      {% endfor %}
+    </ul>
+    <button type="submit">Apply selected</button>
+  </form>
+  {% endif %}
+</div>

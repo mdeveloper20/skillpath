@@ -1,10 +1,11 @@
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from enum import StrEnum
 
 from sqlmodel import Session
 
 from skillpath.curriculum import Curriculum
 from skillpath.models import (
+    GoalEdit,
     GoalKind,
     GoalSkill,
     GoalSkillEntry,
@@ -124,6 +125,29 @@ def set_goal_skill(session: Session, profile: Profile, skill: Skill, entry: Goal
     row.target_level = entry.target_level
     row.source = GoalSkillSource.MANUAL
     session.add(row)
+    session.commit()
+    session.refresh(profile)
+
+
+def apply_edits(
+    session: Session, profile: Profile, edits: Iterable[GoalEdit], graph: SkillGraph
+) -> None:
+    """Apply every edit or none of them. Raises LookupError for a skill outside the graph."""
+    rows = {row.skill_id: row for row in profile.goal_skills}
+    for edit in edits:
+        if edit.skill_id not in graph:
+            session.rollback()
+            raise LookupError(f"unknown skill id: {edit.skill_id}")
+        row = rows.get(edit.skill_id)
+        if edit.target_level is None:
+            if row is not None:
+                session.delete(rows.pop(edit.skill_id))
+            continue
+        if row is None:
+            row = rows[edit.skill_id] = GoalSkill(profile=profile, skill_id=edit.skill_id)
+        row.target_level = edit.target_level
+        row.source = GoalSkillSource.MANUAL
+        session.add(row)
     session.commit()
     session.refresh(profile)
 

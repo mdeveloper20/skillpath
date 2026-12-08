@@ -1,0 +1,19 @@
+<div class="brief">
+  <p>
+    <span class="badge {{ brief.source.value }}">
+      {{ "From the agent" if brief.source.value == "agent" else "Rule-based" }}
+    </span>
+    {% if brief.anchor %}Built on what you know from <strong>{{ brief.anchor }}</strong>.{% endif %}
+  </p>
+  {% if brief.fallback_reason %}
+  <p class="muted">The agent was not used: {{ brief.fallback_reason }}. This comes from the built-in rules, so it has no traps.</p>
+  {% endif %}
+  <h4>Carries over</h4>
+  <ul>{% for item in brief.carries_over %}<li>{{ item }}</li>{% endfor %}</ul>
+  {% if brief.traps %}
+  <h4>Traps</h4>
+  <ul>{% for item in brief.traps %}<li>{{ item }}</li>{% endfor %}</ul>
+  {% endif %}
+  <h4>First 20 minutes</h4>
+  <p>{{ brief.first_exercise }}</p>
+</div>

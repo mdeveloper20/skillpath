@@ -1,10 +1,20 @@
 from fastapi import APIRouter, HTTPException, status
 
-from skillpath import goals, paths, profiles, progress
-from skillpath.deps import CurriculumDep, GraphDep, ProfileDep, SessionDep, SkillDep
+from skillpath import briefs, goals, paths, planning, profiles, progress
+from skillpath.briefs import BriefRead
+from skillpath.deps import CurriculumDep, GraphDep, LLMDep, ProfileDep, SessionDep, SkillDep
 from skillpath.goals import GoalSkillRead
-from skillpath.models import GoalSkillEntry, ProfileCreate, ProfileRead, ProfileUpdate, SkillEntry
+from skillpath.models import (
+    GoalEdits,
+    GoalSkillEntry,
+    PlanRequest,
+    ProfileCreate,
+    ProfileRead,
+    ProfileUpdate,
+    SkillEntry,
+)
 from skillpath.paths import LearningPath
+from skillpath.planning import Proposal
 from skillpath.progress import Progress, StepOutcome
 from skillpath.skills import Skill
 
@@ -78,6 +88,25 @@ def suggest_goal_skills(
     return goals.read_goal_skills(profile, curriculum)
 
 
+@router.post("/profiles/{profile_id}/goal-skills/propose", tags=["agent"])
+def propose_goal_edits(
+    data: PlanRequest, profile: ProfileDep, curriculum: CurriculumDep, llm: LLMDep
+) -> Proposal:
+    """Goal skill edits for a request in plain words. Nothing is saved until they are applied."""
+    return planning.propose(profile, data.text, curriculum, llm)
+
+
+@router.post("/profiles/{profile_id}/goal-skills/apply", tags=["agent"])
+def apply_goal_edits(
+    data: GoalEdits, profile: ProfileDep, session: SessionDep, curriculum: CurriculumDep
+) -> list[GoalSkillRead]:
+    try:
+        goals.apply_edits(session, profile, data.edits, curriculum.graph)
+    except LookupError as error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from None
+    return goals.read_goal_skills(profile, curriculum)
+
+
 @router.put("/profiles/{profile_id}/goal-skills/{skill_id}", tags=["gap analysis"])
 def set_goal_skill(
     entry: GoalSkillEntry,
@@ -145,3 +174,18 @@ def undo_step(profile: ProfileDep, skill: SkillDep, session: SessionDep) -> None
         raise HTTPException(
             status.HTTP_409_CONFLICT, "Only the newest finished step can be taken back"
         ) from None
+
+
+@router.post("/profiles/{profile_id}/path/steps/{skill_id}/brief", tags=["agent"])
+def get_brief(
+    profile: ProfileDep,
+    skill: SkillDep,
+    session: SessionDep,
+    curriculum: CurriculumDep,
+    llm: LLMDep,
+) -> BriefRead:
+    """What carries over to the step from a skill the developer knows, and what will mislead."""
+    try:
+        return briefs.brief_for(session, profile, skill.id, curriculum, llm)
+    except progress.StepNotOpenError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Skill is not a step on the path") from None

@@ -175,3 +175,36 @@ h3 { margin-top: 1.5rem; font-size: 1rem; }
   background: #fbe4e4;
   color: #96211f;
 }
+
+label.grow { flex: 1 1 20rem; }
+.htmx-indicator { display: none; }
+.htmx-request .htmx-indicator, .htmx-request.htmx-indicator { display: inline; }
+
+.proposal {
+  margin-top: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+.proposal:empty { display: none; }
+.badge.agent { background: #e6e9fd; color: #2a37a8; }
+.badge.rules { background: #eceef1; color: #4b5563; }
+.edits { list-style: none; padding: 0; }
+.edits li { padding: 0.3rem 0; }
+label.check {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  font-size: 1rem;
+  color: var(--ink);
+}
+
+.brief {
+  margin-top: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--surface);
+}
+.brief h4 { margin: 0.75rem 0 0.25rem; font-size: 0.9rem; }
+.brief ul { margin: 0; padding-left: 1.2rem; }
+.brief p { margin: 0.25rem 0; }

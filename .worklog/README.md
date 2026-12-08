@@ -112,7 +112,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** `llm.py` holds the only client. `ask` takes a Pydantic model and returns it validated, or raises `LLMError` with one of eight reasons. It uses a 20 second timeout and one retry, and treats a refusal, a cut-off answer and a wrong shape as failures. A setting makes every call fail in a chosen way. With no key the app runs on its rules and says so.
 - **Why:** one place to get the failure cases right, and one exception for callers to catch, which is how Python code usually handles this. The fault setting lets the tests and the demo show each failure without waiting for a real one. Trade-off: the fault setting skips the SDK, so the mapping from SDK errors is covered by tests with a fake client instead.
 - **Agent's role:** the agent proposed the gateway in its research before any agent code existed. I chose this direction over a chat agent with tool calls. Before writing it, the agent installed the SDK in a scratch environment to check the real method names and error classes instead of trusting its memory.
-- **Commits:** pending
+- **Commits:** `535d6e4`
 - **Looking back:** to be filled in at the end.
 
 ### D7. The model proposes, the rules check, the developer applies

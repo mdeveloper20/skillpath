@@ -28,6 +28,9 @@
         <strong>{{ step.name }}</strong>
         <span>{{ level_name(step.from_level) }} → {{ step.to_level.label }}</span>
         <span class="hours">{{ step.hours }} h</span>
+        <button class="link" type="button"
+                hx-post="{{ url_for('step_brief', profile_id=profile.id, skill_id=step.skill_id) }}"
+                hx-target="#brief-{{ step.skill_id }}" hx-indicator="#brief-wait-{{ step.skill_id }}">Brief</button>
         {% if not step.blocked_by %}
         <button class="secondary small" type="button"
                 hx-post="{{ url_for('step_complete', profile_id=profile.id, skill_id=step.skill_id) }}"
@@ -46,7 +49,9 @@
         {% if step.blocked_by %}
         Opens after {{ step.blocked_by | join(", ") }}.
         {% endif %}
+        <span id="brief-wait-{{ step.skill_id }}" class="htmx-indicator">Writing the brief...</span>
       </div>
+      <div id="brief-{{ step.skill_id }}"></div>
     </li>
     {% endfor %}
   </ol>
