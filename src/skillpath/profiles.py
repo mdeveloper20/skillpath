@@ -61,7 +61,8 @@ def set_skill(session: Session, profile: Profile, skill: Skill, entry: SkillEntr
 
 
 def remove_skill(session: Session, profile: Profile, skill_id: int) -> bool:
-    row = session.get(ProfileSkill, (profile.id, skill_id))
+    # Looked up among the loaded rows: an id past SQLite's integer range cannot be bound.
+    row = next((skill for skill in profile.skills if skill.skill_id == skill_id), None)
     if row is None:
         return False
     session.delete(row)

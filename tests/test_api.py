@@ -89,6 +89,16 @@ def test_skill_can_be_removed(client: TestClient, profile: dict[str, Any]) -> No
     assert client.get(f"/api/profiles/{profile['id']}").json()["skills"] == []
 
 
+def test_removing_a_skill_with_an_oversized_id_is_a_404(
+    client: TestClient, profile: dict[str, Any]
+) -> None:
+    for kind in ("skills", "goal-skills"):
+        for skill_id in (2**63, 10**30):
+            url = f"/api/profiles/{profile['id']}/{kind}/{skill_id}"
+
+            assert client.delete(url).status_code == 404
+
+
 def test_deleting_a_profile_removes_its_skills(client: TestClient, profile: dict[str, Any]) -> None:
     client.put(f"/api/profiles/{profile['id']}/skills/{PYTHON}", json={"level": 2})
 

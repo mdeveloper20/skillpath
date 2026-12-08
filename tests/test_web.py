@@ -53,6 +53,31 @@ def test_skill_can_be_removed_from_the_page(client: TestClient, profile: dict[st
     assert "No skills yet" in response.text
 
 
+def test_removing_an_unlisted_skill_on_the_page_changes_nothing(
+    client: TestClient, profile: dict[str, Any]
+) -> None:
+    client.put(f"/api/profiles/{profile['id']}/skills/{PYTHON}", json={"level": 2})
+
+    for kind in ("skills", "goal-skills"):
+        for skill_id in (999999, 2**63, 10**30):
+            response = client.delete(f"/profiles/{profile['id']}/{kind}/{skill_id}")
+
+            assert response.status_code == 200
+            assert "No skills yet" not in response.text
+
+
+def test_whole_numbers_show_without_a_decimal(client: TestClient, profile: dict[str, Any]) -> None:
+    client.put(f"/api/profiles/{profile['id']}/skills/{PYTHON}", json={"level": 2, "years": 3})
+    client.put(f"/api/profiles/{profile['id']}/skills/{FLASK}", json={"level": 1, "years": 1.5})
+
+    page = client.get(f"/profiles/{profile['id']}").text
+
+    assert 'value="6" required' in page
+    assert "at 5 hours a week" in page
+    assert "<td>3</td>" in page
+    assert "<td>1.5</td>" in page
+
+
 def test_missing_profile_is_a_404(client: TestClient) -> None:
     assert client.get("/profiles/12345").status_code == 404
 

@@ -153,7 +153,7 @@ def apply_edits(
 
 
 def remove_goal_skill(session: Session, profile: Profile, skill_id: int) -> bool:
-    row = session.get(GoalSkill, (profile.id, skill_id))
+    row = next((goal for goal in profile.goal_skills if goal.skill_id == skill_id), None)
     if row is None:
         return False
     session.delete(row)

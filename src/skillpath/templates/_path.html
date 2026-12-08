@@ -19,7 +19,7 @@
     {{ path.steps | length }} {{ "step" if path.steps | length == 1 else "steps" }} left,
     {{ path.total_hours }} hours.
     About {{ path.weeks }} {{ "week" if path.weeks == 1 else "weeks" }}
-    at {{ profile.weekly_hours | round(1) }} hours a week.
+    at {{ profile.weekly_hours | round(1) | plain }} hours a week.
   </p>
   <ol class="steps">
     {% for step in path.steps %}

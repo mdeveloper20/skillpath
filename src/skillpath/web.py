@@ -24,6 +24,8 @@ from skillpath.progress import Snapshot
 from skillpath.skills import Skill, SkillGraph
 
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
+# Whole numbers are stored as floats and would show as "6.0".
+templates.env.filters["plain"] = "{:g}".format
 
 router = APIRouter(include_in_schema=False, default_response_class=HTMLResponse)
 

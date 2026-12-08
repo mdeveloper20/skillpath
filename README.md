@@ -1,75 +1,109 @@
-# Go beyond your stack  
+# skillpath
 
-**Build learning paths in an unfamiliar stack**
+skillpath turns a developer's current skills and a goal into a personal learning path.
+You say what you know and where you want to go. It lists the gaps, orders them into
+steps, tracks what you finish, and uses a language model to adjust the plan from plain
+words.
 
-This repo contains the info to get you started with this challenge and submit your solution.
+Built for the Proxify hackathon challenge "Go beyond your stack".
 
-Questions go to the [#hackathon-2026](https://proxify.slack.com/archives/C0CM2646JDD) channel in the network Slack.
+## Stack
 
-## Your distance and stacks
+- Python 3.14, managed with [uv](https://docs.astral.sh/uv/)
+- FastAPI for the JSON API and the server-rendered pages
+- SQLModel on SQLite
+- Jinja templates with htmx, no JavaScript build step
+- OpenAI API for the agent features (optional, see below)
 
-Your distance (close, medium, or far) and available stacks are on your dashboard in the Proxify Hackathons app. Pick one stack for your solution and start building with it.
+## Run it locally
 
-## In this repo
+You need `uv`. It installs Python 3.14 by itself if it is missing.
 
-- **`README.md`**: the one you and your agents are reading now.
-- **`skills.json`:** the skill graph, a simplified version of Proxify's skill taxonomy.
-- **`.worklog/README.md`:** the work log template.
-- **`STACK_TIERS.md`:** the stack tiers table, showing the stacks in each distance for every home stack.
+```
+uv sync
+uv run fastapi dev
+```
 
-Clone this repo, then copy these files into your own new repository and build there. You can't push to this one. Your first commit in your own repository comes after kick-off.
+Then open <http://127.0.0.1:8000>. The API docs are at <http://127.0.0.1:8000/docs>.
 
-## What you need
+The data lives in `skillpath.db` in the folder you start from. Delete the file to start
+fresh.
 
-You need git and a coding agent signed in with your own account.
+## What it does
 
-**Never keep a secret.** No keys, tokens or `.env` values in your repo, your logs or the data your service stores.
-
-## The five core capabilities of your solution
-
-All five core capabilities must be shown working on screen in your demo.
-
-| Capability | It must |
+| Capability | Where to see it |
 |---|---|
-| Skill profile | Store skills, levels, experience and goal (a role, a project or a new stack) of users. |
-| Gap analysis | List the skills missing for the goal, starting from the skill graph. Additional skills can be added or removed. |
-| Learning path | Show the path to achieve the missing skills. |
-| Progress check | Tell when a step is done, what comes next, and what happens if the path changes. |
-| Agent feature | Show how the use of LLM/agent changes the experience. |
+| Skill profile | Create a profile with experience, a goal (role, project or stack) and your skills with levels. |
+| Gap analysis | The goal skills are suggested from the skill graph. Each one shows as missing, below target or met. Add or remove any of them. |
+| Learning path | The gaps become ordered steps with prerequisites first, hours per step and weeks to go. What you already know shortens a step. |
+| Progress check | Mark a step done and the next one opens. Undo takes back the newest step. After every edit the page says what was added, removed, reopened or resized. |
+| Agent feature | Describe a change in plain words and get proposed edits to tick and apply. Ask for a brief on any step: what carries over from what you know, traps, and a first exercise. |
 
-Judges score every entry the same way. Your video must show the five core capabilities working. Then we score how idiomatic your code is in the stack you built in, and how well your agent feature works, including when an LLM call fails.
+The learning path is never stored. It is computed from the profile on every request, so
+the path, the gaps and the progress figures cannot disagree.
 
-## Extensions
+## The agent features and what happens when a call fails
 
-Done with the five core capabilities? Go further with features of your own, and show each one in your video. Extensions don't add points, but if two shortlisted entries are tied, the one with more extensions wins.
+Set a key in your shell to switch the model on:
 
-## Interface and running it
+```
+export OPENAI_API_KEY=...
+uv run fastapi dev
+```
 
-- Any interface works: API, command line or UI.
-- Your README explains how to run it locally.
+The key is read from the environment only. It is never written to the database, the
+logs or the repository.
 
-## Submission checklist
+Without a key the app still works. Every model call has a rule-based result behind it,
+and the page says which one you got:
 
-| Item | What we need |
-|---|---|
-| Repository | A link to your code in your own public repository. |
-| README | Names the stack you built in and explains how to run the service locally. |
-| Stack | The stack you built in, entered in the submission form. |
-| Demo video | Up to 3 minutes, screen recording only. All five core capabilities running on screen. Host it anywhere (YouTube, Vimeo, Loom) and send the link. |
-| Decision log | Your main decisions and why you made them. Use the template, keep it under 200 lines, and be kind to the humans that will read it. |
-| Agent files | Your agent configuration as it lives in your repo (for example AGENTS.md, hooks, plugins, a `.claude` folder), plus any session logs your tool keeps. There's no set format. Remove paths, emails and account IDs from your logs before you submit. |
-| Git history | Keep it as it is: don't squash, rebase or force-push. |
+- Plan edits fall back to the skills the matcher finds in your text.
+- Step briefs fall back to curriculum data.
 
-If your tool keeps no session logs, you can still submit your solution. The downside is that your agentic engineering practice will not be reviewed.
+Nothing the model returns is saved unchecked. Proposed edits that name unknown skills,
+repeat each other or change nothing are dropped, and the rest wait for your tick.
 
-## Where to submit
+To see a failure on purpose, make every call fail in a chosen way:
 
-Submit using the challenge page in the Proxify Hackathons app, **before Wed 9 Dec, 09:00 CET**. Results come on Mon 14 Dec, 12:00 CET.
+```
+SKILLPATH_LLM_FAULT=timeout uv run fastapi dev
+```
 
-## Rules reminder
+Accepted values: `not_configured`, `timeout`, `rate_limited`, `unreachable`, `rejected`,
+`refused`, `incomplete`, `invalid`.
 
-- Solo.
-- No client code or client data in your repo, your video or your examples.
-- Your first commit comes after kick-off. Public templates, generators, libraries, plugins, and skills are fine; your own earlier code isn't, unless it's a public plugin or skill you wrote that other people already use.
-- Build in one of the stacks that was assigned based on your distance tier. Solutions built in a different stack are discarded.
-- Deadline: Wed 9 Dec, 09:00 CET.
+## Settings
+
+All settings are environment variables.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `OPENAI_API_KEY` | not set | Key for the agent features. |
+| `SKILLPATH_LLM_MODEL` | `gpt-6-luna` | Model used for both agent features. |
+| `SKILLPATH_LLM_TIMEOUT` | `20` | Seconds before a call counts as failed. |
+| `SKILLPATH_LLM_FAULT` | not set | Forces every call to fail, see above. |
+| `SKILLPATH_DATABASE_URL` | `sqlite:///skillpath.db` | Where the data is stored. |
+
+## Development
+
+```
+uv run pytest             # tests
+uv run ruff format .      # format
+uv run ruff check .       # lint
+uv run mypy               # types, strict
+```
+
+The tests run against a temporary SQLite file and never reach the real API.
+
+## Repository guide
+
+- `src/skillpath/`: the service. Logic lives in `profiles.py`, `goals.py`, `paths.py`,
+  `progress.py`, `planning.py` and `briefs.py`. The routers in `api.py` and `web.py`
+  stay thin and share that logic.
+- `src/skillpath/llm.py`: the only place that calls the model.
+- `src/skillpath/data/curriculum.json`: prerequisites, similar skills and effort weights.
+- `skills.json`: the skill graph from the hackathon starter kit.
+- `tests/`: pytest suite.
+- `.worklog/README.md`: the decision log.
+- `AGENTS.md`: the instructions the coding agent works under.
+- `STACK_TIERS.md`: the stack tiers table from the starter kit.

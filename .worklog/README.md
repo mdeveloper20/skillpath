@@ -124,7 +124,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** the model returns edits (set a level, or remove) with a reason each. Code drops any edit that names a skill outside the graph, repeats another, or changes nothing. The page shows the rest with tick boxes, and applying saves all ticked edits in one transaction. If the call fails, the skills named in the request are proposed by the existing matcher. The same pattern gives each path step a brief: what carries over from the closest known skill, three traps, and a first exercise. A brief is stored after the first good answer and falls back to curriculum data.
 - **Why:** nothing the model says reaches the database unchecked or unseen, and one request means one call, so a failure has one clean fallback. The path itself stays rule-based (D3). Trade-off: less impressive than a free chat, and a brief from the rules has no traps, since those need the model.
 - **Agent's role:** the agent wrote both features and their tests against a fake client. It left the developer's name out of the prompts without being asked, and added a test fixture that removes any API key from the environment so the tests cannot reach the real API.
-- **Commits:** pending
+- **Commits:** `0df2c25`
 - **Looking back:** to be filled in at the end.
 
 ## Anything else

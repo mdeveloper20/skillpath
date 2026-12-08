@@ -13,7 +13,7 @@
         <td>{{ skill.name }}</td>
         <td class="muted">{{ skill.category }}</td>
         <td>{{ skill.level.label }}</td>
-        <td>{{ skill.years | round(1) }}</td>
+        <td>{{ skill.years | round(1) | plain }}</td>
         <td>
           <button class="link" type="button"
                   hx-delete="{{ url_for('skill_remove', profile_id=profile.id, skill_id=skill.skill_id) }}"
