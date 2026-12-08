@@ -9,6 +9,13 @@ from skillpath.config import Settings
 from skillpath.main import create_app
 
 
+@pytest.fixture(autouse=True)
+def no_real_llm(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests never reach the real API, whatever the shell has set."""
+    for name in ("OPENAI_API_KEY", "SKILLPATH_OPENAI_API_KEY", "SKILLPATH_LLM_FAULT"):
+        monkeypatch.delenv(name, raising=False)
+
+
 @pytest.fixture
 def client(tmp_path: Path) -> Iterator[TestClient]:
     settings = Settings(database_url=f"sqlite:///{tmp_path / 'test.db'}")

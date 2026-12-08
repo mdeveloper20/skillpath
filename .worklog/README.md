@@ -38,7 +38,7 @@ The first command should list the commits for that decision. The second should s
 | Stack you built in | Python 3.14 (FastAPI, SQLModel, SQLite) |
 | Interface (API, CLI, UI, other) | JSON API plus a thin server-rendered UI |
 | Coding agent(s) and model(s) | Claude Code with Claude Fable 5.2 |
-| LLM used in the agent feature | OpenAI API |
+| LLM used in the agent feature | OpenAI API, model set by `SKILLPATH_LLM_MODEL` |
 | Extensions built, if any | None yet |
 
 ## Decisions
@@ -100,6 +100,30 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** finishing a step raises that skill on the profile to the step's level and adds a `CompletedStep` row holding the levels, the hours and the level listed before. The path is still computed, so the step drops out and the next one opens. Each edit compares the path before and after and reports what was added, removed, reopened or resized.
 - **Why:** the profile stays the one source the path is built from, so progress and gap analysis cannot disagree. The row carries what undo and the progress figures need. Trade-off: a step is self-reported, and a hand edit of a skill has to drop the finished rows it contradicts.
 - **Agent's role:** the agent proposed the design. I asked it to review its own plan more deeply before coding. It found six flaws, among them that undo would turn an inferred level into a listed one and that a goal change would show no notice. It also found that the path order used direct prerequisites only, which let a step shrink silently, and fixed that with a test. Before the commit a second agent instance reviewed the diff and reproduced each finding with a script. That showed undo was unsafe out of order and after a hand edit, and that two requests could finish one step twice. Undo now takes back the newest step only, and the table has a unique constraint.
+- **Commits:** `0a57a55`
+- **Looking back:** to be filled in at the end.
+
+### D6. One gateway for every model call, with failure as a normal outcome
+
+- **When:** day 5
+- **Area:** agent feature
+- **Context:** the agent feature is scored on how it behaves when a call fails. The SDK waits ten minutes by default, and a refusal or a cut-off answer arrives without an exception.
+- **Options considered:** call the SDK where each feature needs it; a result type returned by every call; one module that owns the client and raises a single error type.
+- **Choice:** `llm.py` holds the only client. `ask` takes a Pydantic model and returns it validated, or raises `LLMError` with one of eight reasons. It uses a 20 second timeout and one retry, and treats a refusal, a cut-off answer and a wrong shape as failures. A setting makes every call fail in a chosen way. With no key the app runs on its rules and says so.
+- **Why:** one place to get the failure cases right, and one exception for callers to catch, which is how Python code usually handles this. The fault setting lets the tests and the demo show each failure without waiting for a real one. Trade-off: the fault setting skips the SDK, so the mapping from SDK errors is covered by tests with a fake client instead.
+- **Agent's role:** the agent proposed the gateway in its research before any agent code existed. I chose this direction over a chat agent with tool calls. Before writing it, the agent installed the SDK in a scratch environment to check the real method names and error classes instead of trusting its memory.
+- **Commits:** pending
+- **Looking back:** to be filled in at the end.
+
+### D7. The model proposes, the rules check, the developer applies
+
+- **When:** day 5
+- **Area:** agent feature
+- **Context:** a request like "I come from Node, FastAPI first, skip the data libraries" cannot be handled by keyword rules, but a model can invent skills or change a plan in ways the developer did not ask for.
+- **Options considered:** a chat agent that edits the plan through tool calls; let the model rewrite the goal skills directly; let it return proposed edits that are checked and then shown for approval.
+- **Choice:** the model returns edits (set a level, or remove) with a reason each. Code drops any edit that names a skill outside the graph, repeats another, or changes nothing. The page shows the rest with tick boxes, and applying saves all ticked edits in one transaction. If the call fails, the skills named in the request are proposed by the existing matcher. The same pattern gives each path step a brief: what carries over from the closest known skill, three traps, and a first exercise. A brief is stored after the first good answer and falls back to curriculum data.
+- **Why:** nothing the model says reaches the database unchecked or unseen, and one request means one call, so a failure has one clean fallback. The path itself stays rule-based (D3). Trade-off: less impressive than a free chat, and a brief from the rules has no traps, since those need the model.
+- **Agent's role:** the agent wrote both features and their tests against a fake client. It left the developer's name out of the prompts without being asked, and added a test fixture that removes any API key from the environment so the tests cannot reach the real API.
 - **Commits:** pending
 - **Looking back:** to be filled in at the end.
 

@@ -11,6 +11,7 @@ from skillpath import api, web
 from skillpath.config import Settings, get_settings
 from skillpath.curriculum import Curriculum
 from skillpath.db import create_db_engine
+from skillpath.llm import LLM
 from skillpath.skills import SkillGraph
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -25,6 +26,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.engine = engine
         app.state.skills = SkillGraph.from_file(settings.skills_file)
         app.state.curriculum = Curriculum.from_file(app.state.skills, settings.curriculum_file)
+        app.state.llm = LLM(
+            api_key=settings.openai_api_key,
+            model=settings.llm_model,
+            timeout=settings.llm_timeout,
+            fault=settings.llm_fault,
+        )
         yield
         engine.dispose()
 

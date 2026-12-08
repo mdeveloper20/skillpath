@@ -5,6 +5,7 @@ from fastapi import Depends, HTTPException, Path, Request, status
 from sqlmodel import Session
 
 from skillpath.curriculum import Curriculum
+from skillpath.llm import LLM
 from skillpath.models import Profile
 from skillpath.skills import Skill, SkillGraph
 
@@ -26,9 +27,15 @@ def get_curriculum(request: Request) -> Curriculum:
     return curriculum
 
 
+def get_llm(request: Request) -> LLM:
+    llm: LLM = request.app.state.llm
+    return llm
+
+
 SessionDep = Annotated[Session, Depends(get_session)]
 GraphDep = Annotated[SkillGraph, Depends(get_graph)]
 CurriculumDep = Annotated[Curriculum, Depends(get_curriculum)]
+LLMDep = Annotated[LLM, Depends(get_llm)]
 
 
 def get_profile(
