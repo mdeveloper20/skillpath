@@ -47,6 +47,20 @@ def test_project_goal_picks_up_skills_named_in_the_details(client: TestClient) -
     assert set(goal_skills(client, profile_id)) == {"RAG", "FastAPI", "PostgreSQL", "Docker"}
 
 
+def test_stack_the_developer_moves_away_from_is_not_a_goal(client: TestClient) -> None:
+    profile_id = create(
+        client,
+        goal_kind="stack",
+        goal_title="Python backend",
+        goal_details="Move from Node.js and Express to FastAPI and PostgreSQL.",
+    )
+
+    rows = goal_skills(client, profile_id)
+
+    assert {"Python", "FastAPI", "PostgreSQL"} <= set(rows)
+    assert not {"Node.js", "Express.js", "Nest.js"} & set(rows)
+
+
 def test_goal_with_no_known_skill_suggests_nothing(client: TestClient) -> None:
     profile_id = create(client, goal_kind="project", goal_title="Write a novel")
 

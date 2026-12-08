@@ -1,3 +1,4 @@
+import re
 from collections.abc import Iterable, Mapping
 from enum import StrEnum
 
@@ -14,6 +15,9 @@ from skillpath.models import (
     Profile,
 )
 from skillpath.skills import Skill, SkillGraph
+
+# "from Express to FastAPI" names where the developer starts, not what to learn.
+_STARTING_POINT = re.compile(r"\bfrom\b.*?\bto\b", re.IGNORECASE)
 
 
 class GapStatus(StrEnum):
@@ -87,7 +91,8 @@ def suggest_targets(profile: Profile, curriculum: Curriculum) -> dict[int, Level
                 for skill_id, level in role.targets.items():
                     targets[skill_id] = max(level, targets.get(skill_id, level))
 
-    for skill in curriculum.mentioned(f"{profile.goal_title}\n{profile.goal_details}"):
+    text = _STARTING_POINT.sub(" ", f"{profile.goal_title}\n{profile.goal_details}")
+    for skill in curriculum.mentioned(text):
         targets[skill.id] = max(Level.INTERMEDIATE, targets.get(skill.id, Level.INTERMEDIATE))
         if profile.goal_kind is GoalKind.STACK:
             for child in graph.children(skill.id):
