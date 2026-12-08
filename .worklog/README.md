@@ -146,3 +146,5 @@ Known limits: a step is finished when the developer says so, the hour figures ar
 On day 5 a disk fault on the build machine destroyed the three local commits for D5 to D7 before they were pushed. The agent rebuilt them by replaying the edits recorded in its own session log on top of the last pushed commit. It checked the result against the files that survived and against the 138 tests those commits had. That is why these three commits are a few hours younger than the work in them.
 
 What I would build next: a check for each step that is graded by code, so progress is shown and not only claimed.
+
+Redacted session logs for days 4 and 5 are in `.worklog/sessions/`.
