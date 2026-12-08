@@ -39,7 +39,7 @@ The first command should list the commits for that decision. The second should s
 | Interface (API, CLI, UI, other) | JSON API plus a thin server-rendered UI |
 | Coding agent(s) and model(s) | Claude Code with Claude Fable 5.2 |
 | LLM used in the agent feature | OpenAI API, model set by `SKILLPATH_LLM_MODEL` |
-| Extensions built, if any | None yet |
+| Extensions built, if any | Weekly plan, Markdown and calendar export, closest roles, command line client (D8) |
 
 ## Decisions
 
@@ -53,7 +53,7 @@ The first command should list the commits for that decision. The second should s
 - **Why:** pages show better on video than a terminal, and FastAPI with Pydantic models is a clear Python idiom to be judged on. Server-rendered pages keep the whole repo in Python. Trade-off: slower to build than a CLI, and two routers to keep in step.
 - **Agent's role:** I asked the agent to recommend an interface. It proposed this over a CLI and I agreed. It wrote the scaffold, and I reviewed the diff before the commit.
 - **Commits:** `5290350`
-- **Looking back:** to be filled in at the end.
+- **Looking back:** it held. Every later feature was one logic function with two thin routes on top, and the same tests cover both. The price was page-only details, such as telling the user when an htmx action fails.
 
 ### D2. SQLite through SQLModel, with the skill graph kept in memory
 
@@ -65,7 +65,7 @@ The first command should list the commits for that decision. The second should s
 - **Why:** SQLite needs no setup for a judge running it. SQLModel lets one class define the table and its validation, which is the documented FastAPI pattern. Keeping the graph in the file leaves one source of truth. Trade-off: no migrations, and a profile's skill ids are not foreign keys.
 - **Agent's role:** the agent proposed this in its plan and I approved it. Its first version failed the strict type check on the skill upsert, and it fixed that before showing me the result.
 - **Commits:** `5290350`
-- **Looking back:** to be filled in at the end.
+- **Looking back:** good enough for this size. SQLite needed two things by hand: foreign keys switched on per connection, and a guard for ids larger than it can store.
 
 ### D3. Learning order from a curated curriculum file, not from the taxonomy
 
@@ -77,7 +77,7 @@ The first command should list the commits for that decision. The second should s
 - **Why:** the path must work with no LLM at all, since a failed call is part of the scoring. Data in a file is easy to review and correct, and a bad name or a cycle fails at startup instead of in a request. Trade-off: the file covers the common skills only, and the hour figures are rough estimates.
 - **Agent's role:** the agent proposed the design and wrote the file. Trying a demo profile, it found that a MySQL user was told to learn SQL first, and patched the path. I asked for a deeper check before committing. It found the gap analysis still showed SQL as missing, and moved the rule into one function used by both.
 - **Commits:** `e008ffc`
-- **Looking back:** to be filled in at the end.
+- **Looking back:** the right call. The path, the gap analysis and both fallbacks run on this file with no model. It still covers the common skills only.
 
 ### D4. The learning path is computed on demand, never stored
 
@@ -89,7 +89,7 @@ The first command should list the commits for that decision. The second should s
 - **Why:** a stored path can go stale, and every edit would need code to repair it. A computed path is always right, and the function is easy to test without a database. Trade-off: finished steps need their own record later, since a learned skill simply drops out of the path.
 - **Agent's role:** the agent proposed this in its plan for the learning path and I approved it.
 - **Commits:** `e008ffc`
-- **Looking back:** to be filled in at the end.
+- **Looking back:** this paid off more than planned. Progress became one extra table, and the four extensions in D8 are plain functions over the same computed path.
 
 ### D5. Finished steps are a record beside the computed path
 
@@ -101,7 +101,7 @@ The first command should list the commits for that decision. The second should s
 - **Why:** the profile stays the one source the path is built from, so progress and gap analysis cannot disagree. The row carries what undo and the progress figures need. Trade-off: a step is self-reported, and a hand edit of a skill has to drop the finished rows it contradicts.
 - **Agent's role:** the agent proposed the design. I asked it to review its own plan more deeply before coding. It found six flaws, among them that undo would turn an inferred level into a listed one and that a goal change would show no notice. It also found that the path order used direct prerequisites only, which let a step shrink silently, and fixed that with a test. Before the commit a second agent instance reviewed the diff and reproduced each finding with a script. That showed undo was unsafe out of order and after a hand edit, and that two requests could finish one step twice. Undo now takes back the newest step only, and the table has a unique constraint.
 - **Commits:** `0a57a55`
-- **Looking back:** to be filled in at the end.
+- **Looking back:** the second review instance was worth its time: it found the unsafe undo and the double finish before the commit. Steps are still self-reported, which is the weak point of the progress check.
 
 ### D6. One gateway for every model call, with failure as a normal outcome
 
@@ -113,7 +113,7 @@ The first command should list the commits for that decision. The second should s
 - **Why:** one place to get the failure cases right, and one exception for callers to catch, which is how Python code usually handles this. The fault setting lets the tests and the demo show each failure without waiting for a real one. Trade-off: the fault setting skips the SDK, so the mapping from SDK errors is covered by tests with a fake client instead.
 - **Agent's role:** the agent proposed the gateway in its research before any agent code existed. I chose this direction over a chat agent with tool calls. Before writing it, the agent installed the SDK in a scratch environment to check the real method names and error classes instead of trusting its memory.
 - **Commits:** `535d6e4`
-- **Looking back:** to be filled in at the end.
+- **Looking back:** it kept both agent features small, since neither handles errors itself. The fault setting made it possible to see all eight failure cases through the real pages.
 
 ### D7. The model proposes, the rules check, the developer applies
 
@@ -125,7 +125,7 @@ The first command should list the commits for that decision. The second should s
 - **Why:** nothing the model says reaches the database unchecked or unseen, and one request means one call, so a failure has one clean fallback. The path itself stays rule-based (D3). Trade-off: less impressive than a free chat, and a brief from the rules has no traps, since those need the model.
 - **Agent's role:** the agent wrote both features and their tests against a fake client. It left the developer's name out of the prompts without being asked, and added a test fixture that removes any API key from the environment so the tests cannot reach the real API.
 - **Commits:** `0df2c25`
-- **Looking back:** to be filled in at the end.
+- **Looking back:** the checks on the model's answer held up. The rule fallback was weaker than it looked: it proposed a skill the developer said they came from. That was fixed in `cd14a78`.
 
 ### D8. Extensions are more views of the computed path
 
@@ -136,9 +136,13 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** the four small ones. The weekly plan splits the path by the hours a week on the profile. The Markdown and calendar exports are two more formats of that plan. Closest roles runs the path function once per role template. The command line client prints the same results from the same functions. None of them stores anything.
 - **Why:** D4 made each of these a short function over data that already exists, so they add little risk on the last day. A third model call would add one more failure path to get right with no time left. Trade-off: none of them makes the agent smarter.
 - **Agent's role:** the agent listed five candidates in its research on day 1. On the last day I told it to work through the open list without stopping to ask. It built these four with tests and left out the profile from text, for the reason above.
-- **Commits:** pending
-- **Looking back:** to be filled in at the end.
+- **Commits:** `c38e945`, `a4d2598`, `cb07a24`
+- **Looking back:** they went in on the last day without touching the core, which is what D4 was for.
 
 ## Anything else
 
-Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
+Known limits: a step is finished when the developer says so, the hour figures are rough estimates, and the curriculum file covers the common skills only. There are no accounts and no migrations, so this is a local, single-user tool.
+
+On day 5 a disk fault on the build machine destroyed the three local commits for D5 to D7 before they were pushed. The agent rebuilt them by replaying the edits recorded in its own session log on top of the last pushed commit. It checked the result against the files that survived and against the 138 tests those commits had. That is why these three commits are a few hours younger than the work in them.
+
+What I would build next: a check for each step that is graded by code, so progress is shown and not only claimed.

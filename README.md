@@ -42,6 +42,22 @@ fresh.
 The learning path is never stored. It is computed from the profile on every request, so
 the path, the gaps and the progress figures cannot disagree.
 
+## Extensions
+
+| Extension | Where to see it |
+|---|---|
+| Weekly plan | "Week by week" under the learning path splits the steps by your hours per week. |
+| Export | The weekly plan downloads as Markdown or as a calendar file, one all-day event per week. |
+| Closest roles | The eight role templates, ranked by what your skills leave to learn for each. |
+| Command line | The same results in the terminal, from the same functions. |
+
+```
+uv run skillpath profiles     # list the profiles
+uv run skillpath path 1       # steps left for profile 1
+uv run skillpath weeks 1      # the weekly plan as Markdown
+uv run skillpath roles 1      # the role templates, closest first
+```
+
 ## The agent features and what happens when a call fails
 
 Set a key in your shell to switch the model on:
@@ -101,6 +117,8 @@ The tests run against a temporary SQLite file and never reach the real API.
   `progress.py`, `planning.py` and `briefs.py`. The routers in `api.py` and `web.py`
   stay thin and share that logic.
 - `src/skillpath/llm.py`: the only place that calls the model.
+- `src/skillpath/schedule.py`, `exports.py`, `cli.py`: the weekly plan, its Markdown and
+  calendar forms, and the command line client.
 - `src/skillpath/data/curriculum.json`: prerequisites, similar skills and effort weights.
 - `skills.json`: the skill graph from the hackathon starter kit.
 - `tests/`: pytest suite.
