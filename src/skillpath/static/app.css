@@ -208,3 +208,14 @@ label.check {
 .brief h4 { margin: 0.75rem 0 0.25rem; font-size: 0.9rem; }
 .brief ul { margin: 0; padding-left: 1.2rem; }
 .brief p { margin: 0.25rem 0; }
+
+.weeks { margin-top: 1rem; }
+.weeks summary { cursor: pointer; font-weight: 600; }
+.weeks ol { list-style: none; padding: 0; }
+.weeks li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--line);
+}

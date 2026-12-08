@@ -1,6 +1,8 @@
-from fastapi import APIRouter, HTTPException, status
+from datetime import UTC, date, datetime
 
-from skillpath import briefs, goals, paths, planning, profiles, progress
+from fastapi import APIRouter, HTTPException, Response, status
+
+from skillpath import briefs, exports, goals, paths, planning, profiles, progress, schedule
 from skillpath.briefs import BriefRead
 from skillpath.deps import CurriculumDep, GraphDep, LLMDep, ProfileDep, SessionDep, SkillDep
 from skillpath.goals import GoalSkillRead
@@ -16,9 +18,18 @@ from skillpath.models import (
 from skillpath.paths import LearningPath
 from skillpath.planning import Proposal
 from skillpath.progress import Progress, StepOutcome
+from skillpath.schedule import Week
 from skillpath.skills import Skill
 
 router = APIRouter()
+
+
+class MarkdownResponse(Response):
+    media_type = "text/markdown"
+
+
+class CalendarResponse(Response):
+    media_type = "text/calendar"
 
 
 @router.get("/skills", tags=["skills"])
@@ -132,6 +143,42 @@ def remove_goal_skill(skill_id: int, profile: ProfileDep, session: SessionDep) -
 @router.get("/profiles/{profile_id}/path", tags=["learning path"])
 def get_path(profile: ProfileDep, curriculum: CurriculumDep) -> LearningPath:
     return paths.path_for(profile, curriculum)
+
+
+@router.get("/profiles/{profile_id}/path/weeks", tags=["learning path"])
+def get_weeks(profile: ProfileDep, curriculum: CurriculumDep) -> list[Week]:
+    return schedule.weekly_plan(paths.path_for(profile, curriculum), profile.weekly_hours)
+
+
+@router.get(
+    "/profiles/{profile_id}/path/weeks.md",
+    response_class=MarkdownResponse,
+    tags=["learning path"],
+)
+def export_markdown(profile: ProfileDep, curriculum: CurriculumDep) -> MarkdownResponse:
+    path = paths.path_for(profile, curriculum)
+    weeks = schedule.weekly_plan(path, profile.weekly_hours)
+    return MarkdownResponse(
+        exports.as_markdown(profile, path, weeks),
+        headers={"Content-Disposition": 'attachment; filename="learning-path.md"'},
+    )
+
+
+@router.get(
+    "/profiles/{profile_id}/path/weeks.ics",
+    response_class=CalendarResponse,
+    tags=["learning path"],
+)
+def export_calendar(
+    profile: ProfileDep, curriculum: CurriculumDep, start: date | None = None
+) -> CalendarResponse:
+    """One all-day event per week. Without `start` the plan begins on the coming Monday."""
+    weeks = schedule.weekly_plan(paths.path_for(profile, curriculum), profile.weekly_hours)
+    first_day = start or schedule.next_monday(date.today())
+    return CalendarResponse(
+        exports.as_calendar(profile, weeks, first_day=first_day, now=datetime.now(UTC)),
+        headers={"Content-Disposition": 'attachment; filename="learning-path.ics"'},
+    )
 
 
 @router.get("/profiles/{profile_id}/progress", tags=["progress"])

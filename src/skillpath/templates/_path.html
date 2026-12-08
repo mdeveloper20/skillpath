@@ -55,6 +55,24 @@
     </li>
     {% endfor %}
   </ol>
+  <details class="weeks">
+    <summary>Week by week</summary>
+    <ol>
+      {% for week in weeks %}
+      <li>
+        <strong>Week {{ week.number }}</strong>
+        {% for step in week.steps %}
+        <span>{{ step.name }} {{ step.hours | round(1) | plain }} h{{ "" if step.finishes else ", continues" }}</span>
+        {% endfor %}
+      </li>
+      {% endfor %}
+    </ol>
+    <p class="muted">
+      Take it with you:
+      <a href="{{ url_for('export_markdown', profile_id=profile.id) }}">Markdown</a> or
+      <a href="{{ url_for('export_calendar', profile_id=profile.id) }}">calendar file</a>.
+    </p>
+  </details>
   {% elif goal_skills %}
   <p class="muted">No gaps left. Every goal skill is at its target level.</p>
   {% else %}

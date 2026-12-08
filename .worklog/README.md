@@ -127,6 +127,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** `0df2c25`
 - **Looking back:** to be filled in at the end.
 
+### D8. Extensions are more views of the computed path
+
+- **When:** day 5
+- **Area:** extensions
+- **Context:** extensions only break ties, and each one has to show in a few seconds of video. One day was left.
+- **Options considered:** a third model call that fills a profile from pasted CV text; a quiz that checks a step; small features that reuse the path function: a weekly plan, exports, a ranking of the role templates and a command line client.
+- **Choice:** the four small ones. The weekly plan splits the path by the hours a week on the profile. The Markdown and calendar exports are two more formats of that plan. Closest roles runs the path function once per role template. The command line client prints the same results from the same functions. None of them stores anything.
+- **Why:** D4 made each of these a short function over data that already exists, so they add little risk on the last day. A third model call would add one more failure path to get right with no time left. Trade-off: none of them makes the agent smarter.
+- **Agent's role:** the agent listed five candidates in its research on day 1. On the last day I told it to work through the open list without stopping to ask. It built these four with tests and left out the profile from text, for the reason above.
+- **Commits:** pending
+- **Looking back:** to be filled in at the end.
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.

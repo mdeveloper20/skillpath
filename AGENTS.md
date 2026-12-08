@@ -24,6 +24,8 @@ idiomatic Python matters more here than clever code.
   `LLMError` with a reason.
 - `src/skillpath/planning.py`, `briefs.py`: the two agent features. Each one catches `LLMError`
   and returns a rule-based result instead.
+- `src/skillpath/schedule.py`, `exports.py`: the path week by week, and that plan as Markdown
+  or a calendar file.
 - `src/skillpath/api.py`: JSON API under `/api`.
 - `src/skillpath/web.py`: HTML pages and htmx partials.
 - `tests/`: pytest, run against a temporary SQLite file.

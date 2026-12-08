@@ -6,7 +6,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Json
 
-from skillpath import briefs, goals, paths, planning, profiles, progress
+from skillpath import briefs, goals, paths, planning, profiles, progress, schedule
 from skillpath.curriculum import Curriculum
 from skillpath.deps import CurriculumDep, LLMDep, ProfileDep, SessionDep
 from skillpath.models import (
@@ -50,6 +50,7 @@ def _profile_context(profile: Profile, curriculum: Curriculum) -> dict[str, Any]
         "profile": profiles.read_profile(profile, graph),
         "goal_skills": goals.read_goal_skills(profile, curriculum),
         "path": path,
+        "weeks": schedule.weekly_plan(path, profile.weekly_hours),
         "progress": progress.read_progress(profile, path, curriculum),
         "categories": [
             (category, list(graph.descendants(category.id))) for category in graph.categories()
